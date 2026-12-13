@@ -1,48 +1,2656 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-	<head>
-		<!-- Basic Page Needs
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-		<meta charset="utf-8" />
-		<title>Chat!</title>
-		<meta name="description" content="" />
-		<meta name="author" content="" />
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SNAKE</title>
+  <style>
+    :root {
+      --neon-cyan: #00f3ff;
+      --neon-green: #00ff9d;
+      --neon-yellow: #ffe66d;
+      --bg-dark: #04101c;
+      --panel-bg: rgba(6, 22, 36, 0.95);
+      --border-glow: rgba(0, 243, 255, 0.38);
+    }
 
-		<!-- Mobile Specific Metas
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
 
-		<!-- FONT
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(135deg, #041a2f 0%, #063846 48%, #0b4f3a 78%, #3c4d1e 100%);
+      color: #ffffff;
+    }
 
-		<!-- CSS
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-		<link rel="stylesheet" href="css/normalize.css" />
-		<link rel="stylesheet" href="css/skeleton.css" />
-		<link rel="stylesheet" href="styles.css" />
+    canvas#gameCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
 
-		<!-- Favicon
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-		<link rel="icon" type="image/ico" href="favicon.ico" />
-		<script src="/dist/index.js" type="module"></script>
-	</head>
-	<body>
-		<!-- Primary Page Layout
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-		<div class="container" style="width: 95%; height: 100%">
-			<div class="row" style="height: 100%">
-				<div class="one-third column" style="margin-top: 25%">
-					<h4><b>Chat</b>, powered by Durable Objects</h4>
-					<p>
-						This chat room is hosted in a single Durable Object, running in one
-						process in one machine in one location, very close to the users.
-					</p>
-				</div>
-				<div class="two-thirds column" id="root"></div>
-			</div>
-		</div>
+    canvas#gameCanvas.visible {
+      opacity: 1;
+    }
 
-		<!-- End Document
-  –––––––––––––––––––––––––––––––––––––––––––––––––– -->
-	</body>
+    .top-bar-global {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-badge {
+      background: rgba(5, 20, 34, 0.9);
+      border: 1px solid var(--border-glow);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      cursor: pointer;
+    }
+
+    #homeScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 52px 14px 18px;
+      background: linear-gradient(135deg, rgba(4, 24, 44, 0.92), rgba(7, 62, 68, 0.88) 55%, rgba(65, 78, 26, 0.86) 100%);
+      overflow-y: auto;
+    }
+
+    #homeScreen.hidden {
+      display: none;
+    }
+
+    .home-layout {
+      width: 100%;
+      max-width: 1200px;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 880px) {
+      .home-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .home-card, .side-card {
+      background: var(--panel-bg);
+      border: 1.5px solid var(--border-glow);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.35);
+    }
+
+    .game-title {
+      font-size: clamp(2.2rem, 5vw, 3rem);
+      font-weight: 900;
+      letter-spacing: 6px;
+      text-align: center;
+      margin-bottom: 10px;
+      background: linear-gradient(90deg, #00f3ff, #00ff9d, #ffe66d);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .nick-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .nickname-input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(0, 243, 255, 0.45);
+      background: rgba(4, 15, 27, 0.92);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: none;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f3ff, #00ff9d);
+      color: #03131d;
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .btn-outline {
+      background: rgba(9, 28, 45, 0.92);
+      color: var(--neon-cyan);
+      border: 1.5px solid rgba(0, 243, 255, 0.4);
+      font-size: 12px;
+      padding: 10px 8px;
+    }
+
+    .box-section {
+      background: rgba(4, 16, 29, 0.85);
+      border: 1px solid rgba(0, 243, 255, 0.22);
+      border-radius: 12px;
+      padding: 11px;
+      margin-bottom: 10px;
+    }
+
+    .box-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-bar {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      background: rgba(8, 25, 42, 0.85);
+      color: #b8d8eb;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(0, 255, 157, 0.22);
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+    }
+
+    .code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 1.5px;
+      background: rgba(0, 243, 255, 0.12);
+      border: 1px solid rgba(0, 243, 255, 0.4);
+      color: var(--neon-cyan);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    select, input[type="text"], input[type="number"], input[type="range"] {
+      background: rgba(7, 22, 38, 0.95);
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 12px;
+      padding: 7px 9px;
+      outline: none;
+    }
+
+    .color-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .color-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .color-swatch.selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 10px #ffffff;
+      transform: scale(1.1);
+    }
+
+    .rainbow-swatch {
+      background: linear-gradient(135deg, #ff0000, #ff7f00, #ffff00, #00ff00, #00e5ff, #0066ff, #9400d3);
+    }
+
+    .invisible-swatch {
+      background: repeating-conic-gradient(#2c3e50 0% 25%, #7f8c8d 0% 50%) 50% / 12px 12px;
+    }
+
+    .small-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(0, 243, 255, 0.45);
+      background: rgba(0, 243, 255, 0.16);
+      color: var(--neon-cyan);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .small-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .small-btn.active {
+      background: rgba(0, 255, 157, 0.24);
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+    }
+
+    .small-btn.danger {
+      background: rgba(255, 65, 95, 0.22);
+      border-color: #ff5c77;
+      color: #ff99aa;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+      text-align: center;
+    }
+
+    .stat-box {
+      background: rgba(10, 30, 48, 0.85);
+      border: 1px solid rgba(0, 243, 255, 0.18);
+      border-radius: 8px;
+      padding: 8px 5px;
+    }
+
+    .stat-val {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--neon-green);
+    }
+
+    .stat-lbl {
+      font-size: 9.5px;
+      color: #9ec0d6;
+      text-transform: uppercase;
+    }
+
+    .rules-scroll-body {
+      max-height: 64vh;
+      overflow-y: auto;
+      padding-right: 8px;
+      font-size: 13px;
+      line-height: 1.68;
+      color: #e3f4fc;
+    }
+
+    .rules-scroll-body h4 {
+      color: var(--neon-cyan);
+      margin: 14px 0 6px;
+      font-size: 14px;
+    }
+
+    .rules-scroll-body h4:first-child {
+      margin-top: 0;
+    }
+
+    .rules-scroll-body ul {
+      padding-left: 18px;
+      margin-bottom: 10px;
+    }
+
+    .rules-scroll-body li {
+      margin-bottom: 6px;
+    }
+
+    .user-search-card {
+      background: rgba(8, 28, 46, 0.95);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(8, 25, 42, 0.85);
+      margin-bottom: 5px;
+      font-size: 11.5px;
+    }
+
+    .clickable-name {
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: rgba(0, 243, 255, 0.45);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      background: rgba(3, 12, 22, 0.85);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 680px;
+      max-height: 84vh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--panel-bg);
+      border: 1.5px solid var(--neon-cyan);
+      border-radius: 18px;
+      padding: 18px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      padding-bottom: 8px;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: none;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .server-card {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(6, 20, 34, 0.92);
+      border: 1px solid rgba(0, 243, 255, 0.25);
+      border-radius: 11px;
+      padding: 9px 12px;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+
+    #banScreenOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 160;
+      background: rgba(12, 4, 10, 0.97);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #banScreenOverlay.active {
+      display: flex;
+    }
+
+    .ban-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(24, 9, 18, 0.98);
+      border: 2px solid #ff4d6d;
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 12px 40px rgba(255, 77, 109, 0.22);
+    }
+
+    #gameHud {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: none;
+    }
+
+    #gameHud.active {
+      display: block;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      background: rgba(5, 20, 34, 0.88);
+      border: 1px solid rgba(0, 243, 255, 0.3);
+      border-radius: 12px;
+      padding: 9px 12px;
+      pointer-events: auto;
+      font-size: 12px;
+      max-width: 450px;
+    }
+
+    .hud-party-pill {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(0, 255, 157, 0.12);
+      border: 1px solid rgba(0, 255, 157, 0.35);
+      color: var(--neon-green);
+      font-size: 11px;
+      display: none;
+    }
+
+    .hud-party-pill.active {
+      display: block;
+    }
+
+    .hud-timer-center {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(5, 20, 34, 0.9);
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-weight: 900;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .respawn-banner {
+      position: absolute;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(6, 24, 38, 0.95);
+      border: 1.5px solid var(--neon-yellow);
+      color: var(--neon-yellow);
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: none;
+    }
+
+    .respawn-banner.active {
+      display: block;
+    }
+
+    .hud-leaderboard {
+      position: absolute;
+      top: 56px;
+      right: 14px;
+      width: 265px;
+      height: 230px;
+      max-height: 230px;
+      overflow-y: auto;
+      background: rgba(5, 20, 34, 0.9);
+      border: 1px solid rgba(0, 243, 255, 0.28);
+      border-radius: 12px;
+      padding: 9px 11px;
+      font-size: 11.5px;
+      pointer-events: auto;
+    }
+
+    .mic-riser-widget {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(8, 24, 40, 0.95);
+      border: 1px solid rgba(0, 255, 157, 0.45);
+      border-radius: 8px;
+      padding: 3px 8px;
+    }
+
+    .mic-riser-track {
+      position: relative;
+      width: 8px;
+      height: 22px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .mic-riser-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 12%;
+      background: linear-gradient(180deg, #ffe66d, #00ff9d, #00f3ff);
+      transition: height 55ms linear;
+    }
+
+    .chat-box {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      width: 360px;
+      max-width: calc(100vw - 28px);
+      background: rgba(5, 20, 34, 0.88);
+      border: 1px solid rgba(0, 243, 255, 0.28);
+      border-radius: 12px;
+      padding: 10px;
+      pointer-events: auto;
+    }
+
+    .chat-messages {
+      height: 100px;
+      overflow-y: auto;
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+
+    .taunt-bar {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .touch-controls {
+      position: absolute;
+      bottom: 18px;
+      right: 18px;
+      left: 390px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 25;
+    }
+
+    @media (max-width: 780px) {
+      .touch-controls {
+        left: 18px;
+        bottom: 195px;
+      }
+    }
+
+    .joystick-base {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background: rgba(0, 243, 255, 0.16);
+      border: 2px solid rgba(0, 243, 255, 0.65);
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    .joystick-stick {
+      position: absolute;
+      width: 42px;
+      height: 42px;
+      left: 33px;
+      top: 33px;
+      border-radius: 50%;
+      background: rgba(0, 243, 255, 0.82);
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.7);
+      pointer-events: none;
+    }
+
+    .boost-btn {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: rgba(0, 255, 157, 0.22);
+      border: 2px solid var(--neon-green);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 900;
+      pointer-events: auto;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .boost-btn.active {
+      background: rgba(0, 255, 157, 0.45);
+      transform: scale(0.96);
+    }
+
+    .vote-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 360px;
+      max-width: calc(100vw - 28px);
+      background: var(--panel-bg);
+      border: 1.5px solid var(--neon-cyan);
+      border-radius: 16px;
+      padding: 16px;
+      z-index: 40;
+      display: none;
+      pointer-events: auto;
+    }
+
+    .vote-panel.active {
+      display: block;
+    }
+
+    .vote-option {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 12px;
+      margin-top: 7px;
+      border-radius: 10px;
+      background: rgba(7, 22, 38, 0.92);
+      border: 1.5px solid rgba(0, 243, 255, 0.35);
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toast-msg {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, #00f3ff, #00ff9d);
+      color: #03131d;
+      font-weight: 800;
+      font-size: 12.5px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      z-index: 180;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <div class="top-bar-global">
+    <div class="pill-badge" id="onlineCountBadge">Room Players: --</div>
+    <div class="pill-badge" id="fpsBadge">FPS: --</div>
+    <div class="pill-badge" id="pingBadge">Ping: -- ms</div>
+    <div class="pill-badge" id="regionBadge">Region: Canada</div>
+    <button class="pill-badge" type="button" id="musicBtn">Music: On</button>
+  </div>
+
+  <div id="banScreenOverlay">
+    <div class="ban-card">
+      <div style="font-size:20px;font-weight:900;color:#ff6b85;margin-bottom:6px;">You have been banned from Snake</div>
+      <div style="font-size:14px;font-weight:700;color:#ffd6de;margin-bottom:10px;" id="banScreenReasonText">Reason: Rule violation</div>
+      <div style="font-size:12px;color:#d0b4bc;margin-bottom:14px;" id="banScreenWindowText">You have a 30-day window to submit a Request or Appeal to recover your stats.</div>
+      <div id="appealFormSection">
+        <div style="font-size:12px;font-weight:800;color:#00f3ff;margin-bottom:6px;">Request / Appeal Ban &amp; Recover Stats</div>
+        <input id="appealUsernameInput" type="text" maxlength="24" placeholder="Your banned username..." style="width:100%;margin-bottom:7px;" />
+        <input id="appealMessageInput" type="text" maxlength="400" placeholder="Explain your appeal to @Nikoy..." style="width:100%;margin-bottom:8px;" />
+        <button class="btn btn-primary" type="button" id="submitBanAppealBtn" style="margin-bottom:0;">Request / Appeal</button>
+      </div>
+      <div id="appealStatusBox" style="margin-top:12px;font-size:12px;color:#00ff9d;"></div>
+    </div>
+  </div>
+
+  <div id="homeScreen">
+    <div class="home-layout">
+      <div class="home-card">
+        <div class="game-title">SNAKE</div>
+
+        <div class="nick-row">
+          <input id="nickInput" class="nickname-input" type="text" maxlength="16" placeholder="Enter your nickname..." />
+          <button class="small-btn" type="button" id="saveNickBtn">Save</button>
+        </div>
+
+        <button class="btn btn-primary" id="quickPlayBtn">&#9889; Quick Play</button>
+
+        <div class="btn-row-3">
+          <button class="btn btn-outline" id="openServersBtn">Servers</button>
+          <button class="btn btn-outline" id="openSettingsModalBtn">Settings</button>
+          <button class="btn btn-outline" id="openRulesModalBtn">Guide</button>
+        </div>
+
+        <div class="box-section">
+          <div class="box-title">
+            <span>Join Private Server Code</span>
+            <span style="display:flex;gap:6px;">
+              <input id="privateCodeInput" type="text" maxlength="10" placeholder="e.g. ca123456" style="width:125px;" />
+              <button class="small-btn" type="button" id="joinCodeBtn">Join</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="box-section">
+          <div class="box-title">
+            <span>Snake Colour &amp; Effect</span>
+            <select id="effectSelect">
+              <option value="rainbow">Rainbow Effect</option>
+              <option value="fire">Fire Effect</option>
+              <option value="frost">Frost Effect</option>
+              <option value="none">No Effect</option>
+            </select>
+          </div>
+          <div class="color-row" id="colorSwatches">
+            <button type="button" class="color-swatch rainbow-swatch selected" data-color="rainbow" title="Rainbow (Default)"></button>
+            <button type="button" class="color-swatch invisible-swatch" data-color="invisible" title="Invisible Color (Leaderboard Only)"></button>
+            <button type="button" class="color-swatch" data-color="#ff2a55" style="background:#ff2a55;" title="Red"></button>
+            <button type="button" class="color-swatch" data-color="#ff7b00" style="background:#ff7b00;" title="Orange"></button>
+            <button type="button" class="color-swatch" data-color="#ffe66d" style="background:#ffe66d;" title="Yellow"></button>
+            <button type="button" class="color-swatch" data-color="#00ff9d" style="background:#00ff9d;" title="Green"></button>
+            <button type="button" class="color-swatch" data-color="#00e5ff" style="background:#00e5ff;" title="Cyan"></button>
+            <button type="button" class="color-swatch" data-color="#4d79ff" style="background:#4d79ff;" title="Blue"></button>
+            <button type="button" class="color-swatch" data-color="#b829ff" style="background:#b829ff;" title="Purple"></button>
+            <button type="button" class="color-swatch" data-color="#ff4dd2" style="background:#ff4dd2;" title="Pink"></button>
+            <input type="color" id="customColorPicker" value="#00f3ff" title="Custom Color" style="width:28px;height:28px;border:none;background:transparent;cursor:pointer;" />
+          </div>
+          <div id="colorModeHint" style="font-size:11px;color:#9ec0d6;margin-top:6px;">Default: Rainbow</div>
+        </div>
+
+        <div class="box-section">
+          <div class="box-title"><span>Your Stats</span><span>STATS</span></div>
+          <div class="stats-grid">
+            <div class="stat-box"><div class="stat-val" id="statBest">0</div><div class="stat-lbl">Points</div></div>
+            <div class="stat-box"><div class="stat-val" id="statKills">0</div><div class="stat-lbl">Kills</div></div>
+            <div class="stat-box"><div class="stat-val" id="statFood">0</div><div class="stat-lbl">Food</div></div>
+            <div class="stat-box"><div class="stat-val" id="statWins">0</div><div class="stat-lbl">Wins</div></div>
+          </div>
+        </div>
+
+        <div class="box-section" style="margin-bottom:0;">
+          <div class="tab-bar">
+            <button type="button" class="tab-btn active" id="tabDeviceListBtn">Device List</button>
+            <button type="button" class="tab-btn" id="tabTransferLockBtn">Transfer Lock</button>
+          </div>
+
+          <div id="panelDeviceList">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+              <select id="devicePlatformSelect">
+                <option value="Windows">Windows</option>
+                <option value="Android">Android</option>
+                <option value="iOS">iOS</option>
+                <option value="iPadOS">iPadOS</option>
+                <option value="ChromeOS">ChromeOS</option>
+                <option value="Linux">Linux</option>
+                <option value="macOS">macOS</option>
+                <option value="Steam Deck">Steam Deck</option>
+                <option value="PlayStation / Xbox">PlayStation / Xbox</option>
+                <option value="Smart TV / Browser">Smart TV / Browser</option>
+              </select>
+              <button class="small-btn active" type="button" id="registerDeviceBtn">Link / Update Device</button>
+            </div>
+            <div id="connectedDevicesList"></div>
+          </div>
+
+          <div id="panelTransferLock" style="display:none;">
+            <div style="font-size:11.5px;color:#b8d8eb;margin-bottom:6px;">12-character Transfer Lock code:</div>
+            <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+              <span class="code-pill" id="transferCodeDisplay">------------</span>
+              <button class="small-btn" type="button" id="copyTransferCodeBtn">Copy Code</button>
+              <button class="small-btn" type="button" id="regenTransferCodeBtn">New 12-Char Code</button>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <input id="importTransferCodeInput" type="text" maxlength="12" placeholder="Enter 12-char code..." style="flex:1;text-transform:uppercase;" />
+              <button class="small-btn active" type="button" id="applyTransferCodeBtn">Load Code</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-card">
+        <div class="box-section" id="nikoyAdminSection" style="display:none;border-color:rgba(255,230,109,0.55);">
+          <div class="box-title">
+            <span>@Nikoy Admin &amp; Ban System</span>
+            <button class="small-btn" type="button" id="openRequestsModalBtn">Requests / Appeals (<span id="appealCountBadge">0</span>)</button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;margin-bottom:6px;">
+            <input id="banTargetInput" type="text" maxlength="24" placeholder="Username to ban/unban..." />
+            <button class="small-btn danger" type="button" id="banPlayerBtn">Ban</button>
+            <button class="small-btn" type="button" id="unbanPlayerBtn">Unban</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+            <input id="banReasonInput" type="text" maxlength="180" placeholder="Custom ban reason..." style="flex:1;min-width:160px;" />
+            <label style="font-size:11px;"><input type="checkbox" id="banIpCheckbox" checked /> IP Ban</label>
+            <label style="font-size:11px;"><input type="checkbox" id="banDeviceCheckbox" checked /> Device Ban</label>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button class="small-btn active" type="button" id="modTauntsBtn">Taunts: ON</button>
+            <button class="small-btn" type="button" id="modNoKillBtn">No Kill: OFF</button>
+            <button class="small-btn" type="button" id="modNoBoundaryBtn">No Boundary: OFF</button>
+          </div>
+          <div style="font-size:11px;font-weight:800;color:#ffe66d;margin-bottom:4px;">Ban List</div>
+          <div id="bannedListDisplay" style="max-height:110px;overflow-y:auto;font-size:11px;color:#d6e8f5;">No active bans.</div>
+        </div>
+
+        <div class="box-section">
+          <div class="box-title">
+            <span>Friends</span>
+            <span style="display:flex;gap:4px;">
+              <input id="friendAddInput" type="text" maxlength="16" placeholder="Friend name..." style="width:115px;" />
+              <button class="small-btn" type="button" id="addFriendBtn">Add</button>
+            </span>
+          </div>
+          <div id="friendsListHome" style="max-height:120px;overflow-y:auto;"></div>
+        </div>
+
+        <div class="box-section">
+          <div class="box-title">
+            <span>Party (1 Party Limit)</span>
+            <span id="partyRoleBadge" style="color:#ffe66d;">0 / 1 Party Created</span>
+          </div>
+          <div id="partyMembersHome" style="font-size:11.5px;color:#9ec0d6;margin-bottom:8px;">
+            Create your single party first. Once created, Invite Friends to Party unlocks.
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="small-btn active" type="button" id="createPartyBtn">Create Party</button>
+            <button class="small-btn" type="button" id="inviteFriendsToPartyBtn" disabled>Invite Friends to Party</button>
+            <button class="small-btn danger" type="button" id="leavePartyHomeBtn" style="display:none;">Leave Party</button>
+          </div>
+        </div>
+
+        <div class="box-section" style="margin-bottom:0;">
+          <div class="box-title"><span>All-Time Leaderboard</span><span>Kills • Points • Food • Wins</span></div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input id="leaderboardUserSearchInput" type="text" maxlength="20" placeholder="Search username..." style="flex:1;" />
+            <button class="small-btn" type="button" id="leaderboardUserSearchBtn">Search</button>
+            <button class="small-btn" type="button" id="leaderboardUserClearBtn">Clear</button>
+          </div>
+          <div id="searchedUserStatsBox" style="display:none;"></div>
+          <div id="allTimeBoard" style="max-height:170px;overflow-y:auto;margin-top:6px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameHud">
+    <div class="hud-top-left">
+      <div id="hudRoomInfo">Room: --</div>
+      <div id="hudPlayerStats" style="margin-top:4px;color:#00f3ff;font-weight:800;">Points: 0 | Kills: 0</div>
+      <div id="hudPrivateHostBar" style="display:none;margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(0,243,255,0.1);border:1px solid rgba(0,243,255,0.35);font-size:11px;">
+        <div id="hudPrivateCodeText" style="font-weight:800;color:#ffe66d;margin-bottom:4px;"></div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;">
+          <button class="small-btn" type="button" id="openPrivateHostControlsBtn">Host Settings &amp; Kick</button>
+          <button class="small-btn" type="button" id="toggleGhostModeBtn">Ghost Mode: OFF</button>
+        </div>
+      </div>
+      <div class="hud-party-pill" id="hudPartyBox"></div>
+      <div style="display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;align-items:center;">
+        <button class="small-btn" type="button" id="serverInfoBtn">Server Info</button>
+        <button class="small-btn" type="button" id="leaveRoomBtn">Leave</button>
+        <div class="mic-riser-widget" id="hudVcWidget" title="Proximity Voice Chat (Closest 5) & Mic Riser">
+          <button class="small-btn" type="button" id="serverVcToggleBtn" style="padding:3px 7px;">VC: Off</button>
+          <button class="small-btn" type="button" id="serverMuteToggleBtn" style="padding:3px 7px;">Unmuted</button>
+          <div class="mic-riser-track">
+            <div class="mic-riser-fill" id="hudMicRiserFill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hud-timer-center" id="hudTimer">PLAYING • 10:00</div>
+    <div class="respawn-banner" id="respawnBanner">Eliminated • Respawning in 4s...</div>
+
+    <div class="hud-leaderboard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:5px;margin-bottom:6px;position:sticky;top:0;background:rgba(5,20,34,0.96);padding-bottom:4px;">
+        <span style="font-weight:800;color:#00f3ff;">Leaderboard • Points</span>
+      </div>
+      <div id="liveLeaderboard"></div>
+    </div>
+
+    <div class="chat-box">
+      <div class="taunt-bar" id="tauntBar">
+        <button class="small-btn" type="button" data-taunt="Too slow!">Too slow!</button>
+        <button class="small-btn" type="button" data-taunt="Nice cut!">Nice cut!</button>
+        <button class="small-btn" type="button" data-taunt="GG!">GG!</button>
+        <button class="small-btn" type="button" data-taunt="Watch out!">Watch out!</button>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+      <form id="chatForm" style="display:flex;gap:6px;">
+        <input id="chatInput" type="text" maxlength="220" placeholder="Say something..." style="flex:1;" />
+        <button class="small-btn" type="submit">Send</button>
+      </form>
+    </div>
+
+    <div class="touch-controls" id="touchControls">
+      <div class="joystick-base" id="joystickBase">
+        <div class="joystick-stick" id="joystickStick"></div>
+      </div>
+      <button class="boost-btn" type="button" id="boostBtn">BOOST</button>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#00f3ff;font-size:16px;">Settings</div>
+        <button class="close-btn" id="closeSettingsModalBtn">&times;</button>
+      </div>
+      <div class="box-section">
+        <div class="box-title"><span>Close Camera FOV (Stay Close)</span><span id="fovValueLabel">1.00x</span></div>
+        <input type="range" id="fovSlider" min="0.90" max="1.20" step="0.02" value="1.00" style="width:100%;" />
+      </div>
+      <div class="box-section">
+        <div class="box-title"><span>Voice Chat &amp; Audio</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="small-btn active" type="button" id="settingsVcEnableBtn">Voice Chat: Enabled</button>
+          <button class="small-btn active" type="button" id="settingsMusicBtn">Music: Enabled</button>
+        </div>
+      </div>
+      <div class="box-section">
+        <div class="box-title"><span>Controller Support</span></div>
+        <div id="controllerStatusText" style="font-size:12px;color:#9ec0d6;">Connect a USB/Bluetooth gamepad: Left Stick / D-Pad steers, A/X/RT boosts.</div>
+      </div>
+      <div class="box-section" style="margin-bottom:0;border-color:rgba(255,92,119,0.5);">
+        <div class="box-title" style="color:#ff99aa;"><span>Danger Zone</span></div>
+        <button class="small-btn danger" type="button" id="deleteAccountBtn">Delete Account</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-box" style="max-width:640px;">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#00f3ff;font-size:16px;">Expanded Guide — Rules, Cosmetics &amp; Servers</div>
+        <button class="close-btn" id="closeRulesModalBtn">&times;</button>
+      </div>
+      <div class="rules-scroll-body">
+        <h4>1. Core Gameplay, Growth &amp; Elimination</h4>
+        <ul>
+          <li><b>Collect Food Pellets:</b> Eat glowing pellets across the arena to increase your score and lengthen your snake.</li>
+          <li><b>Cut Off Opponents:</b> Steer across rival snakes so they collide with your body segments.</li>
+          <li><b>Arena Walls &amp; Barriers:</b> Hitting the outer arena border or inner map barriers eliminates you unless No Boundary is active.</li>
+          <li><b>Boost Mechanic:</b> Boosting increases movement speed at a small points cost (requires at least 5 points).</li>
+        </ul>
+        <h4>2. Controls</h4>
+        <ul>
+          <li><b>Keyboard:</b> A / D or Left / Right Arrow steers; Space or Shift boosts.</li>
+          <li><b>Touch:</b> Joystick steers; BOOST button boosts.</li>
+          <li><b>Controller:</b> Left stick or D-Pad steers; A / X / Right Trigger boosts.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="serversModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#00f3ff;font-size:16px;">Servers &amp; Add Server</div>
+        <button class="close-btn" id="closeServersBtn">&times;</button>
+      </div>
+      <div class="box-section" style="border-color:rgba(0,255,157,0.45);">
+        <div class="box-title"><span>Add Server (2-Letter Country + 6 Numbers, e.g. ca123456)</span></div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:7px;margin-bottom:8px;">
+          <select id="newServerVisibility">
+            <option value="public">Public Server</option>
+            <option value="private">Private Server</option>
+          </select>
+          <select id="newServerCountry">
+            <option value="CA">CA (Canada)</option>
+            <option value="US">US (United States)</option>
+            <option value="GB">GB (United Kingdom)</option>
+            <option value="DE">DE (Germany)</option>
+            <option value="JP">JP (Japan)</option>
+            <option value="AU">AU (Australia)</option>
+          </select>
+          <select id="newServerPrivacyMode">
+            <option value="code_friends_party">Code + Friends + Party</option>
+            <option value="code_only">Invite Code Only</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:8px;">
+          <div><label style="font-size:10.5px;color:#9ec0d6;">Max Players (Max 50)</label><input id="newServerMaxPlayers" type="number" min="2" max="50" value="50" style="width:100%;" /></div>
+          <div><label style="font-size:10.5px;color:#9ec0d6;">Bots (Max 10)</label><input id="newServerBots" type="number" min="0" max="10" value="10" style="width:100%;" /></div>
+          <div><label style="font-size:10.5px;color:#9ec0d6;">Timer Mins (Max 30)</label><input id="newServerTimerMins" type="number" min="1" max="30" value="10" style="width:100%;" /></div>
+        </div>
+        <button class="btn btn-primary" type="button" id="createCustomServerBtn" style="margin-bottom:0;">Add &amp; Join Server</button>
+      </div>
+      <div id="serversModalList"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="privateHostModal">
+    <div class="modal-box" style="max-width:480px;">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#00f3ff;font-size:16px;">Private Server Host Controls</div>
+        <button class="close-btn" id="closePrivateHostModalBtn">&times;</button>
+      </div>
+      <div class="box-section">
+        <div class="box-title"><span>Join Code</span><span class="code-pill" id="hostModalCodeDisplay">------</span></div>
+        <div style="margin-bottom:8px;">
+          <label style="font-size:11px;color:#b8d8eb;display:block;margin-bottom:4px;">Join Permissions</label>
+          <select id="hostPrivacyModeSelect" style="width:100%;">
+            <option value="code_friends_party">1. People with invite code, Friends, and Party can join</option>
+            <option value="code_only">2. People with invite code can join</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px;">
+          <div><label style="font-size:10.5px;color:#9ec0d6;">Players (2-50)</label><input id="hostMaxPlayersInput" type="number" min="2" max="50" value="50" style="width:100%;" /></div>
+          <div><label style="font-size:10.5px;color:#9ec0d6;">Bots (0-10)</label><input id="hostBotsInput" type="number" min="0" max="10" value="10" style="width:100%;" /></div>
+          <div><label style="font-size:10.5px;color:#9ec0d6;">Timer (1-30m)</label><input id="hostTimerMinsInput" type="number" min="1" max="30" value="10" style="width:100%;" /></div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="small-btn active" type="button" id="applyPrivateHostSettingsBtn">Apply Settings</button>
+          <button class="small-btn" type="button" id="hostModalGhostBtn">Glass Ghost Mode: OFF</button>
+        </div>
+      </div>
+      <div class="box-section" style="margin-bottom:0;">
+        <div class="box-title"><span>Kick Players</span></div>
+        <div id="hostKickPlayersList" style="max-height:160px;overflow-y:auto;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="requestsModal">
+    <div class="modal-box" style="max-width:560px;">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#ffe66d;font-size:16px;">Ban Appeals &amp; Requests (@Nikoy)</div>
+        <button class="close-btn" id="closeRequestsModalBtn">&times;</button>
+      </div>
+      <div id="requestsListContainer" style="font-size:12px;">No ban appeals yet.</div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="invitePartyModal">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#00f3ff;font-size:16px;">Invite Friends to Party</div>
+        <button class="close-btn" id="closeInvitePartyBtn">&times;</button>
+      </div>
+      <div id="invitePartyFriendList" style="font-size:12.5px;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="serverInfoModal">
+    <div class="modal-box" style="max-width:440px;">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#00f3ff;font-size:16px;">Server Info</div>
+        <button class="close-btn" id="closeServerInfoBtn">&times;</button>
+      </div>
+      <div id="serverInfoBody" style="font-size:12.5px;line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="playerProfileModal">
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-header">
+        <div style="font-weight:900;color:#00f3ff;font-size:16px;" id="profileModalTitle">Profile</div>
+        <button class="close-btn" id="closePlayerProfileBtn">&times;</button>
+      </div>
+      <div id="profileModalBody" style="font-size:12.5px;line-height:1.6;"></div>
+    </div>
+  </div>
+
+  <div class="vote-panel" id="votePanel">
+    <div style="font-weight:900;color:#00f3ff;font-size:15px;">Round Ended — Vote Next Map</div>
+    <div id="voteOptions"></div>
+  </div>
+
+  <div class="toast-msg" id="toastMsg"></div>
+
+  <script>
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const RAINBOW = ["#ff0000", "#ff7f00", "#ffe66d", "#00ff9d", "#00e5ff", "#4d79ff", "#b829ff"];
+    const FIRE_PALETTE = ["#ff2a00", "#ff7b00", "#ffbe0b", "#ff4500"];
+    const FROST_PALETTE = ["#00e5ff", "#72efdd", "#48bfe3", "#caf0f8"];
+
+    const VIEWPORT_RADIUS = 1350;
+    const MAX_VC_PEERS = 5;
+    const VC_ICE_CONFIG = {
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }]
+    };
+
+    const homeScreen = document.getElementById("homeScreen");
+    const gameHud = document.getElementById("gameHud");
+    const nickInput = document.getElementById("nickInput");
+    const effectSelect = document.getElementById("effectSelect");
+    const privateCodeInput = document.getElementById("privateCodeInput");
+    const onlineCountBadge = document.getElementById("onlineCountBadge");
+    const fpsBadge = document.getElementById("fpsBadge");
+    const pingBadge = document.getElementById("pingBadge");
+    const regionBadge = document.getElementById("regionBadge");
+    const toastMsg = document.getElementById("toastMsg");
+    const votePanel = document.getElementById("votePanel");
+    const voteOptions = document.getElementById("voteOptions");
+    const respawnBanner = document.getElementById("respawnBanner");
+    const chatMessages = document.getElementById("chatMessages");
+    const chatForm = document.getElementById("chatForm");
+    const chatInput = document.getElementById("chatInput");
+    const serversModal = document.getElementById("serversModal");
+    const serversModalList = document.getElementById("serversModalList");
+    const serverInfoModal = document.getElementById("serverInfoModal");
+    const playerProfileModal = document.getElementById("playerProfileModal");
+    const rulesModal = document.getElementById("rulesModal");
+    const settingsModal = document.getElementById("settingsModal");
+    const invitePartyModal = document.getElementById("invitePartyModal");
+    const privateHostModal = document.getElementById("privateHostModal");
+    const requestsModal = document.getElementById("requestsModal");
+    const banScreenOverlay = document.getElementById("banScreenOverlay");
+    const leaderboardUserSearchInput = document.getElementById("leaderboardUserSearchInput");
+    const searchedUserStatsBox = document.getElementById("searchedUserStatsBox");
+
+    [rulesModal, settingsModal, invitePartyModal, serverInfoModal, playerProfileModal, serversModal, privateHostModal, requestsModal].forEach((b) => {
+      b.addEventListener("click", (e) => { if (e.target === b) b.classList.remove("active"); });
+    });
+
+    const STORAGE_KEYS = {
+      profileId: "snake_profile_id_v1",
+      transferCode: "snake_transfer_code_12_v1",
+      savedNick: "snake_saved_nick_v1",
+      color: "snake_color_v1",
+      customColor: "snake_custom_color_v1",
+      effect: "snake_effect_v1",
+      friends: "snake_friends_v1",
+      devices: "snake_devices_list_v1",
+      fov: "snake_close_fov_v1",
+      vcEnabled: "snake_vc_enabled_v1"
+    };
+
+    function detectPlatformName() {
+      const ua = navigator.userAgent || "";
+      if (/iPhone/i.test(ua)) return "iOS";
+      if (/iPad/i.test(ua)) return "iPadOS";
+      if (/Android/i.test(ua)) return "Android";
+      if (/CrOS/i.test(ua)) return "ChromeOS";
+      if (/Linux/i.test(ua)) return "Linux";
+      if (/Mac/i.test(ua)) return "macOS";
+      return "Windows";
+    }
+
+    let clientPlatform = detectPlatformName();
+    document.getElementById("devicePlatformSelect").value = clientPlatform;
+
+    function generate12CharCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 12; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    let transferCode12 = (localStorage.getItem(STORAGE_KEYS.transferCode) || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+    if (transferCode12.length !== 12) {
+      transferCode12 = generate12CharCode();
+      localStorage.setItem(STORAGE_KEYS.transferCode, transferCode12);
+    }
+
+    let linkedDevices = [];
+    try { linkedDevices = JSON.parse(localStorage.getItem(STORAGE_KEYS.devices) || "[]"); } catch (_) {}
+    if (!Array.isArray(linkedDevices) || !linkedDevices.length) {
+      linkedDevices = [{ name: clientPlatform, code: transferCode12 }];
+      localStorage.setItem(STORAGE_KEYS.devices, JSON.stringify(linkedDevices));
+    }
+
+    function renderDeviceList() {
+      const box = document.getElementById("connectedDevicesList");
+      box.innerHTML = linkedDevices.map((d, i) => `
+        <div class="list-row">
+          <span><b>${escapeHtml(d.name)}</b> <span style="color:#9ec0d6;">• ${escapeHtml(d.code || transferCode12)}</span></span>
+          ${linkedDevices.length > 1 ? `<button class="small-btn" data-del-dev="${i}">Remove</button>` : '<span style="color:#00ff9d;">Active</span>'}
+        </div>`).join("");
+      box.querySelectorAll("[data-del-dev]").forEach((btn) => {
+        btn.onclick = () => {
+          linkedDevices.splice(Number(btn.dataset.delDev), 1);
+          localStorage.setItem(STORAGE_KEYS.devices, JSON.stringify(linkedDevices));
+          renderDeviceList();
+        };
+      });
+    }
+    renderDeviceList();
+
+    document.getElementById("registerDeviceBtn").addEventListener("click", () => {
+      clientPlatform = document.getElementById("devicePlatformSelect").value;
+      if (!linkedDevices.some((d) => d.name === clientPlatform)) {
+        linkedDevices.push({ name: clientPlatform, code: transferCode12 });
+        localStorage.setItem(STORAGE_KEYS.devices, JSON.stringify(linkedDevices));
+      }
+      renderDeviceList();
+      syncProfileToServer();
+      showToast(`Linked ${clientPlatform} to your account`);
+    });
+
+    function updateTransferCodeUi() { document.getElementById("transferCodeDisplay").textContent = transferCode12; }
+    updateTransferCodeUi();
+
+    document.getElementById("tabDeviceListBtn").addEventListener("click", () => {
+      document.getElementById("tabDeviceListBtn").classList.add("active");
+      document.getElementById("tabTransferLockBtn").classList.remove("active");
+      document.getElementById("panelDeviceList").style.display = "block";
+      document.getElementById("panelTransferLock").style.display = "none";
+    });
+    document.getElementById("tabTransferLockBtn").addEventListener("click", () => {
+      document.getElementById("tabTransferLockBtn").classList.add("active");
+      document.getElementById("tabDeviceListBtn").classList.remove("active");
+      document.getElementById("panelDeviceList").style.display = "none";
+      document.getElementById("panelTransferLock").style.display = "block";
+    });
+    document.getElementById("copyTransferCodeBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(transferCode12).catch(() => {});
+      showToast(`Copied 12-char code: ${transferCode12}`);
+    });
+    document.getElementById("regenTransferCodeBtn").addEventListener("click", () => {
+      transferCode12 = generate12CharCode();
+      localStorage.setItem(STORAGE_KEYS.transferCode, transferCode12);
+      updateTransferCodeUi();
+      syncProfileToServer();
+      showToast("Generated a new 12-character Transfer Lock code.");
+    });
+    document.getElementById("applyTransferCodeBtn").addEventListener("click", async () => {
+      const code = (document.getElementById("importTransferCodeInput").value || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+      if (code.length !== 12) return showToast("Enter a valid 12-character code.");
+      transferCode12 = code;
+      localStorage.setItem(STORAGE_KEYS.transferCode, transferCode12);
+      updateTransferCodeUi();
+      await initHubProfile();
+      showToast(`Loaded code ${transferCode12}`);
+    });
+
+    let closeFovScale = Number(localStorage.getItem(STORAGE_KEYS.fov) || "1.00");
+    if (closeFovScale < 0.9 || closeFovScale > 1.2) closeFovScale = 1.0;
+    let voiceChatEnabled = localStorage.getItem(STORAGE_KEYS.vcEnabled) !== "0";
+
+    const fovSlider = document.getElementById("fovSlider");
+    const fovValueLabel = document.getElementById("fovValueLabel");
+    fovSlider.value = closeFovScale.toFixed(2);
+    fovValueLabel.textContent = `${closeFovScale.toFixed(2)}x`;
+    fovSlider.addEventListener("input", () => {
+      closeFovScale = Number(fovSlider.value);
+      localStorage.setItem(STORAGE_KEYS.fov, closeFovScale.toFixed(2));
+      fovValueLabel.textContent = `${closeFovScale.toFixed(2)}x`;
+    });
+
+    function updateSettingsVcButton() {
+      const btn = document.getElementById("settingsVcEnableBtn");
+      btn.textContent = voiceChatEnabled ? "Voice Chat: Enabled" : "Voice Chat: Disabled";
+      btn.classList.toggle("active", voiceChatEnabled);
+      document.getElementById("hudVcWidget").style.display = voiceChatEnabled ? "inline-flex" : "none";
+    }
+    updateSettingsVcButton();
+    document.getElementById("settingsVcEnableBtn").addEventListener("click", () => {
+      voiceChatEnabled = !voiceChatEnabled;
+      localStorage.setItem(STORAGE_KEYS.vcEnabled, voiceChatEnabled ? "1" : "0");
+      if (!voiceChatEnabled) stopServerVc();
+      updateSettingsVcButton();
+    });
+    document.getElementById("openSettingsModalBtn").addEventListener("click", () => settingsModal.classList.add("active"));
+    document.getElementById("closeSettingsModalBtn").addEventListener("click", () => settingsModal.classList.remove("active"));
+    document.getElementById("openRulesModalBtn").addEventListener("click", () => rulesModal.classList.add("active"));
+    document.getElementById("closeRulesModalBtn").addEventListener("click", () => rulesModal.classList.remove("active"));
+
+    let state = {
+      inGame: false,
+      playerId: null,
+      roomId: null,
+      isPrivateRoom: false,
+      roomInviteCode: "",
+      roomPrivacyMode: "code_friends_party",
+      roomHostId: null,
+      roomMaxPlayers: 50,
+      roomBotCount: 10,
+      roomRoundMinutes: 10,
+      ghostModeActive: false,
+      arenaSize: 3200,
+      barriers: [],
+      mods: { taunts: true, noKill: false, noBoundary: false },
+      phase: "PLAYING",
+      timer: 600,
+      map: { name: "Cyber Laser Core", barrierColor: "#ff2a75", barriers: [] },
+      maps: [],
+      votes: [0, 0, 0, 0, 0],
+      snakes: [],
+      foods: [],
+      servers: [],
+      allTimeLeaderboard: [],
+      friends: [],
+      bannedList: [],
+      appealsList: [],
+      party: null,
+      vcActive: false,
+      vcStarting: false,
+      vcMuted: false,
+      localStream: null,
+      audioCtx: null,
+      analyser: null,
+      vcCandidates: new Set(),
+      peers: new Map(),
+      steer: 0,
+      boosting: false,
+      joySteer: 0
+    };
+
+    let ws = null;
+    let activeSocketToken = 0;
+    const renderSnakes = new Map();
+    const cam = { x: 1600, y: 1600 };
+
+    function showToast(text) {
+      toastMsg.textContent = text;
+      toastMsg.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { toastMsg.style.display = "none"; }, 3200);
+    }
+
+    async function hubPost(path, payload = {}) {
+      const res = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      return res.json();
+    }
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+
+    let fpsFrames = 0;
+    let fpsLastSample = performance.now();
+    function updateFpsCounter(now) {
+      fpsFrames += 1;
+      const elapsed = now - fpsLastSample;
+      if (elapsed >= 500) {
+        fpsBadge.textContent = `FPS: ${Math.round((fpsFrames * 1000) / elapsed)}`;
+        fpsFrames = 0;
+        fpsLastSample = now;
+      }
+    }
+
+    class SynthAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.enabled = true;
+        this.step = 0;
+        this.trackAudio = new Audio("./music/song1.mp3");
+        this.trackAudio.loop = true;
+        this.trackAudio.volume = 0.42;
+        setInterval(() => this.tick(), 260);
+      }
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.setValueAtTime(this.enabled ? 0.24 : 0.0001, this.ctx.currentTime);
+              this.masterGain.connect(this.ctx.destination);
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") this.ctx.resume();
+          if (this.enabled) this.trackAudio.play().catch(() => {});
+        } catch (_) {}
+      }
+      toggle() {
+        this.init();
+        this.enabled = !this.enabled;
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.enabled ? 0.24 : 0.0001, this.ctx.currentTime, 0.08);
+        }
+        if (this.enabled) this.trackAudio.play().catch(() => {});
+        else this.trackAudio.pause();
+        const label = this.enabled ? "Music: On" : "Music: Off";
+        document.getElementById("musicBtn").textContent = label;
+        document.getElementById("settingsMusicBtn").textContent = this.enabled ? "Music: Enabled" : "Music: Disabled";
+        return this.enabled;
+      }
+      tick() {
+        if (!this.enabled || !this.ctx || this.ctx.state !== "running") return;
+        const notes = [220.0, 277.18, 329.63, 440.0, 329.63, 277.18];
+        const osc = this.ctx.createOscillator();
+        const env = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(notes[this.step % notes.length], this.ctx.currentTime);
+        env.gain.setValueAtTime(0.035, this.ctx.currentTime);
+        env.gain.exponentialRampToValueAtTime(0.0004, this.ctx.currentTime + 0.22);
+        osc.connect(env);
+        env.connect(this.masterGain);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.23);
+        this.step++;
+      }
+    }
+
+    const audioEngine = new SynthAudioEngine();
+    document.getElementById("musicBtn").addEventListener("click", () => audioEngine.toggle());
+    document.getElementById("settingsMusicBtn").addEventListener("click", () => audioEngine.toggle());
+    document.addEventListener("pointerdown", () => audioEngine.init(), { once: true });
+
+    function updateNikoyModButtons() {
+      document.getElementById("modTauntsBtn").textContent = `Taunts: ${state.mods.taunts ? "ON" : "OFF"}`;
+      document.getElementById("modTauntsBtn").classList.toggle("active", Boolean(state.mods.taunts));
+      document.getElementById("modNoKillBtn").textContent = `No Kill: ${state.mods.noKill ? "ON" : "OFF"}`;
+      document.getElementById("modNoKillBtn").classList.toggle("active", Boolean(state.mods.noKill));
+      document.getElementById("modNoBoundaryBtn").textContent = `No Boundary: ${state.mods.noBoundary ? "ON" : "OFF"}`;
+      document.getElementById("modNoBoundaryBtn").classList.toggle("active", Boolean(state.mods.noBoundary));
+    }
+
+    function renderBannedListUi() {
+      const el = document.getElementById("bannedListDisplay");
+      if (!state.bannedList.length) { el.textContent = "No active bans."; return; }
+      el.innerHTML = state.bannedList.map((b) => `
+        <div class="list-row">
+          <span><b>${escapeHtml(b.username)}</b> — ${escapeHtml(b.reason || "Banned")}</span>
+          <span style="color:#9ec0d6;">IP:${Number(b.ipCount || 0)} Dev:${Number(b.deviceCount || 0)}</span>
+        </div>`).join("");
+    }
+
+    function renderAppealsModalUi() {
+      document.getElementById("appealCountBadge").textContent = String(state.appealsList.length);
+      const container = document.getElementById("requestsListContainer");
+      if (!state.appealsList.length) {
+        container.innerHTML = '<div style="color:#9ec0d6;">No ban appeals or requests submitted yet.</div>';
+        return;
+      }
+      container.innerHTML = "";
+      state.appealsList.forEach((ap) => {
+        const div = document.createElement("div");
+        div.className = "box-section";
+        const daysLeft = Math.max(0, Math.ceil(((ap.expiresAt || Date.now()) - Date.now()) / (24 * 60 * 60 * 1000)));
+        div.innerHTML = `
+          <div class="box-title">
+            <span>${escapeHtml(ap.username)} (${escapeHtml(ap.id)})</span>
+            <span style="color:#ffe66d;">${daysLeft}d left • ${escapeHtml(ap.status)}</span>
+          </div>
+          <div style="margin-bottom:5px;"><b>Ban Reason:</b> ${escapeHtml(ap.banReason)}</div>
+          <div style="margin-bottom:6px;"><b>Appeal:</b> ${escapeHtml(ap.message)}</div>
+          ${ap.reply ? `<div style="margin-bottom:6px;color:#00ff9d;"><b>@Nikoy Reply:</b> ${escapeHtml(ap.reply)}</div>` : ""}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <input type="text" placeholder="Write reply as @Nikoy..." style="flex:1;min-width:160px;" value="${escapeHtml(ap.reply || "")}" />
+            <button class="small-btn" type="button" data-act="reply">Send Reply</button>
+            <button class="small-btn active" type="button" data-act="recover">Unban &amp; Recover Stats</button>
+          </div>`;
+        const replyInput = div.querySelector("input");
+        div.querySelector('[data-act="reply"]').onclick = async () => {
+          const res = await hubPost("/hub/reply-appeal", { appealId: ap.id, reply: replyInput.value.trim(), approveUnbanAndRecover: false });
+          state.appealsList = res.appeals || state.appealsList;
+          renderAppealsModalUi();
+        };
+        div.querySelector('[data-act="recover"]').onclick = async () => {
+          const res = await hubPost("/hub/reply-appeal", {
+            appealId: ap.id,
+            reply: replyInput.value.trim() || "Ban lifted and stats recovered.",
+            approveUnbanAndRecover: true
+          });
+          state.appealsList = res.appeals || state.appealsList;
+          state.bannedList = res.bans || state.bannedList;
+          renderBannedListUi();
+          renderAppealsModalUi();
+        };
+        container.appendChild(div);
+      });
+    }
+
+    document.getElementById("saveNickBtn").addEventListener("click", async () => {
+      const val = (nickInput.value || "").trim();
+      if (!val) return showToast("Enter a name first.");
+      localStorage.setItem(STORAGE_KEYS.savedNick, val);
+      const res = await hubPost("/hub/commit-name", {
+        nickname: val,
+        profileId: localStorage.getItem(STORAGE_KEYS.profileId) || "",
+        transferCode: transferCode12
+      });
+      if (res.nikoyUnlocked) {
+        state.bannedList = res.bans || [];
+        state.appealsList = res.appeals || [];
+        state.mods = { ...state.mods, ...(res.mods || {}) };
+        document.getElementById("nikoyAdminSection").style.display = "block";
+        renderBannedListUi();
+        renderAppealsModalUi();
+        updateNikoyModButtons();
+        showToast("@Nikoy admin unlocked");
+      } else if (res.notice) {
+        showToast(res.notice);
+      }
+    });
+
+    document.getElementById("openRequestsModalBtn").addEventListener("click", () => { renderAppealsModalUi(); requestsModal.classList.add("active"); });
+    document.getElementById("closeRequestsModalBtn").addEventListener("click", () => requestsModal.classList.remove("active"));
+
+    document.getElementById("banPlayerBtn").addEventListener("click", async () => {
+      const target = (document.getElementById("banTargetInput").value || "").trim();
+      if (!target) return showToast("Enter a username to ban");
+      const res = await hubPost("/hub/ban", {
+        target,
+        reason: (document.getElementById("banReasonInput").value || "").trim(),
+        banIp: document.getElementById("banIpCheckbox").checked,
+        banDevice: document.getElementById("banDeviceCheckbox").checked
+      });
+      state.bannedList = res.bans || [];
+      renderBannedListUi();
+      document.getElementById("banTargetInput").value = "";
+      showToast(`Banned ${target}`);
+    });
+
+    document.getElementById("unbanPlayerBtn").addEventListener("click", async () => {
+      const target = (document.getElementById("banTargetInput").value || "").trim();
+      if (!target) return showToast("Enter a username to unban");
+      const res = await hubPost("/hub/unban", { target });
+      state.bannedList = res.bans || [];
+      renderBannedListUi();
+      document.getElementById("banTargetInput").value = "";
+      showToast(`Unbanned ${target}`);
+    });
+
+    async function toggleHubMod(modName) {
+      const res = await hubPost("/hub/set-mod", { mod: modName, value: !state.mods[modName] });
+      if (res.mods) { state.mods = { ...state.mods, ...res.mods }; updateNikoyModButtons(); }
+    }
+    document.getElementById("modTauntsBtn").addEventListener("click", () => toggleHubMod("taunts"));
+    document.getElementById("modNoKillBtn").addEventListener("click", () => toggleHubMod("noKill"));
+    document.getElementById("modNoBoundaryBtn").addEventListener("click", () => toggleHubMod("noBoundary"));
+
+    function showBanScreen(banInfo = {}) {
+      leaveToLobby({ keepBanScreen: true });
+      homeScreen.classList.add("hidden");
+      banScreenOverlay.classList.add("active");
+      document.getElementById("banScreenReasonText").textContent = `Reason: ${banInfo.reason || "Rule violation"}`;
+      const daysLeft = Math.max(0, Math.ceil(((banInfo.expiresAt || Date.now() + 30 * 86400000) - Date.now()) / 86400000));
+      document.getElementById("banScreenWindowText").textContent = `You have a 30-day window (${daysLeft} days remaining) to click Request / Appeal and recover your stats.`;
+      if (banInfo.username) document.getElementById("appealUsernameInput").value = banInfo.username;
+    }
+
+    document.getElementById("submitBanAppealBtn").addEventListener("click", async () => {
+      const username = (document.getElementById("appealUsernameInput").value || nickInput.value || "").trim();
+      const message = (document.getElementById("appealMessageInput").value || "").trim();
+      if (!username || !message) return showToast("Enter username and appeal message.");
+      const res = await hubPost("/hub/submit-appeal", { username, message, transferCode: transferCode12 });
+      if (res.appeal) {
+        document.getElementById("appealStatusBox").textContent = `Appeal ${res.appeal.id} submitted (${res.appeal.status}).`;
+      }
+    });
+
+    document.getElementById("deleteAccountBtn").addEventListener("click", async () => {
+      const pid = localStorage.getItem(STORAGE_KEYS.profileId);
+      localStorage.removeItem(STORAGE_KEYS.profileId);
+      localStorage.removeItem(STORAGE_KEYS.savedNick);
+      localStorage.removeItem(STORAGE_KEYS.friends);
+      await hubPost("/hub/delete-account", { profileId: pid });
+      ["statBest", "statKills", "statFood", "statWins"].forEach((id) => (document.getElementById(id).textContent = "0"));
+      settingsModal.classList.remove("active");
+      showToast("Account data deleted.");
+    });
+
+    let localFriends = [];
+    try { localFriends = JSON.parse(localStorage.getItem(STORAGE_KEYS.friends) || "[]"); } catch (_) {}
+    state.friends = Array.isArray(localFriends) ? localFriends : [];
+
+    function renderFriends() {
+      const container = document.getElementById("friendsListHome");
+      if (!state.friends.length) {
+        container.innerHTML = '<div style="color:#9ec0d6;font-size:11px;">No friends added yet.</div>';
+        return;
+      }
+      const canInvite = Boolean(state.party && state.party.partyId);
+      container.innerHTML = "";
+      state.friends.forEach((fname) => {
+        const safeName = escapeHtml(fname);
+        const row = document.createElement("div");
+        row.className = "list-row";
+        row.innerHTML = `
+          <span><b class="clickable-name" data-friend-profile="${safeName}">${safeName}</b></span>
+          <span style="display:flex;gap:4px;">
+            <button class="small-btn" data-invite-party="${safeName}" ${canInvite ? "" : "disabled"}>Party</button>
+            <button class="small-btn" data-remove="${safeName}">Remove</button>
+          </span>`;
+        row.querySelector("[data-friend-profile]").onclick = () => openPlayerProfileModal(fname);
+        row.querySelector("[data-invite-party]").onclick = () => showToast(`Invited ${fname} to party`);
+        row.querySelector("[data-remove]").onclick = () => {
+          state.friends = state.friends.filter((f) => f.toLowerCase() !== fname.toLowerCase());
+          localStorage.setItem(STORAGE_KEYS.friends, JSON.stringify(state.friends));
+          syncProfileToServer();
+          renderFriends();
+        };
+        container.appendChild(row);
+      });
+    }
+    renderFriends();
+
+    document.getElementById("addFriendBtn").addEventListener("click", () => {
+      const inp = document.getElementById("friendAddInput");
+      const name = (inp.value || "").trim();
+      if (!name) return;
+      if (!state.friends.some((f) => f.toLowerCase() === name.toLowerCase())) {
+        state.friends.push(name);
+        localStorage.setItem(STORAGE_KEYS.friends, JSON.stringify(state.friends));
+        syncProfileToServer();
+        renderFriends();
+      }
+      inp.value = "";
+    });
+
+    function renderPartyBox() {
+      const roleBadge = document.getElementById("partyRoleBadge");
+      const membersEl = document.getElementById("partyMembersHome");
+      const createBtn = document.getElementById("createPartyBtn");
+      const inviteBtn = document.getElementById("inviteFriendsToPartyBtn");
+      const leavePartyHome = document.getElementById("leavePartyHomeBtn");
+      const hudPartyBox = document.getElementById("hudPartyBox");
+
+      if (!state.party) {
+        roleBadge.textContent = "0 / 1 Party Created";
+        membersEl.textContent = "Create your single party first. Once created, Invite Friends to Party unlocks.";
+        createBtn.disabled = false;
+        createBtn.textContent = "Create Party";
+        inviteBtn.disabled = true;
+        leavePartyHome.style.display = "none";
+        hudPartyBox.classList.remove("active");
+        return;
+      }
+      const myName = (nickInput.value || "").trim() || "Player";
+      roleBadge.textContent = "1 / 1 Party • Host";
+      membersEl.innerHTML = `<div><b>Party:</b> ${escapeHtml(state.party.partyId)} • <b>Host:</b> ${escapeHtml(myName)}</div>`;
+      createBtn.disabled = true;
+      createBtn.textContent = "Party Created (1/1)";
+      inviteBtn.disabled = false;
+      leavePartyHome.style.display = "inline-block";
+      hudPartyBox.classList.add("active");
+      hudPartyBox.innerHTML = `<b>Party (${escapeHtml(state.party.partyId)}):</b> ${escapeHtml(myName)}`;
+    }
+
+    document.getElementById("createPartyBtn").addEventListener("click", () => {
+      if (state.party) return showToast("You can only create 1 party at a time.");
+      state.party = { partyId: "PTY-" + Math.random().toString(36).slice(2, 6).toUpperCase(), hostName: (nickInput.value || "").trim() || "Player" };
+      renderPartyBox();
+      showToast("Party created");
+    });
+
+    document.getElementById("leavePartyHomeBtn").addEventListener("click", () => {
+      state.party = null;
+      renderPartyBox();
+    });
+
+    document.getElementById("inviteFriendsToPartyBtn").addEventListener("click", () => {
+      const listEl = document.getElementById("invitePartyFriendList");
+      listEl.innerHTML = state.friends.length
+        ? state.friends.map((f) => `<div class="list-row"><b>${escapeHtml(f)}</b><button class="small-btn active" type="button">Send Invite</button></div>`).join("")
+        : '<div style="color:#9ec0d6;">Add a friend in the Friends box first.</div>';
+      invitePartyModal.classList.add("active");
+    });
+    document.getElementById("closeInvitePartyBtn").addEventListener("click", () => invitePartyModal.classList.remove("active"));
+
+    function openPlayerProfileModal(name, statsObj) {
+      const found = statsObj || state.allTimeLeaderboard.find((r) => r.name.toLowerCase() === name.toLowerCase()) || {
+        name, bestScore: 0, allTimeKills: 0, allTimeFood: 0, wins: 0
+      };
+      document.getElementById("profileModalTitle").textContent = found.name;
+      document.getElementById("profileModalBody").innerHTML = `
+        <div><b>Name:</b> ${escapeHtml(found.name)}</div>
+        <div><b>Points:</b> ${Number(found.bestScore || 0)}</div>
+        <div><b>Kills:</b> ${Number(found.allTimeKills || 0)}</div>
+        <div><b>Food:</b> ${Number(found.allTimeFood || 0)}</div>
+        <div><b>Wins:</b> ${Number(found.wins || 0)}</div>`;
+      playerProfileModal.classList.add("active");
+    }
+    document.getElementById("closePlayerProfileBtn").addEventListener("click", () => playerProfileModal.classList.remove("active"));
+
+    document.getElementById("serverInfoBtn").addEventListener("click", () => {
+      document.getElementById("serverInfoBody").innerHTML = `
+        <div><b>Room ID:</b> ${escapeHtml(state.roomId || "--")}</div>
+        <div><b>Type:</b> ${state.isPrivateRoom ? `Private (Code: ${escapeHtml(state.roomInviteCode)})` : "Public (2h Auto-Reset)"}</div>
+        <div><b>Map:</b> ${escapeHtml(state.map?.name || "Arena")}</div>
+        <div><b>Phase:</b> ${escapeHtml(state.phase)} (${Number(state.timer)}s)</div>`;
+      serverInfoModal.classList.add("active");
+    });
+    document.getElementById("closeServerInfoBtn").addEventListener("click", () => serverInfoModal.classList.remove("active"));
+
+    const savedColor = localStorage.getItem(STORAGE_KEYS.color) || "rainbow";
+    const savedCustomColor = localStorage.getItem(STORAGE_KEYS.customColor) || "#00f3ff";
+    const savedEffect = localStorage.getItem(STORAGE_KEYS.effect) || "rainbow";
+    const savedNick = localStorage.getItem(STORAGE_KEYS.savedNick) || "";
+    if (savedNick) nickInput.value = savedNick;
+    effectSelect.value = savedEffect;
+    document.getElementById("customColorPicker").value = savedCustomColor;
+
+    const swatchButtons = Array.from(document.querySelectorAll(".color-swatch"));
+    function setSelectedColor(colorVal) {
+      localStorage.setItem(STORAGE_KEYS.color, colorVal);
+      swatchButtons.forEach((btn) => btn.classList.toggle("selected", btn.dataset.color === colorVal));
+      const hint = document.getElementById("colorModeHint");
+      if (colorVal === "invisible") hint.textContent = "Invisible Color: Snake, effects & nametag hidden in arena (visible on Leaderboard only).";
+      else if (colorVal === "rainbow") hint.textContent = "Default: Rainbow";
+      else hint.textContent = `Selected Color: ${colorVal}`;
+    }
+    setSelectedColor(savedColor);
+
+    let syncTimer = null;
+    function syncProfileToServer() {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        hubPost("/hub/sync-profile", {
+          profileId: localStorage.getItem(STORAGE_KEYS.profileId) || "",
+          transferCode: transferCode12,
+          nickname: (nickInput.value || "").trim(),
+          deviceType: clientPlatform,
+          skinEffect: effectSelect.value || "rainbow",
+          friends: state.friends
+        }).catch(() => {});
+      }, 1500);
+    }
+
+    swatchButtons.forEach((btn) => btn.addEventListener("click", () => { setSelectedColor(btn.dataset.color); syncProfileToServer(); }));
+    document.getElementById("customColorPicker").addEventListener("input", (e) => {
+      localStorage.setItem(STORAGE_KEYS.customColor, e.target.value);
+      setSelectedColor(e.target.value);
+      syncProfileToServer();
+    });
+    effectSelect.addEventListener("change", () => { localStorage.setItem(STORAGE_KEYS.effect, effectSelect.value); syncProfileToServer(); });
+
+    function getSelectedColors() {
+      const col = localStorage.getItem(STORAGE_KEYS.color) || "rainbow";
+      if (col === "invisible") return ["invisible"];
+      if (col === "rainbow") return [...RAINBOW];
+      return [col];
+    }
+    function isInvisibleSnake(snake) {
+      return Boolean(snake?.skin?.colors?.[0] === "invisible");
+    }
+
+    function renderAllTime(list = []) {
+      state.allTimeLeaderboard = Array.isArray(list) ? list : [];
+      const box = document.getElementById("allTimeBoard");
+      if (!state.allTimeLeaderboard.length) {
+        box.innerHTML = '<div style="color:#9ec0d6;font-size:12px;">No records yet.</div>';
+        return;
+      }
+      box.innerHTML = "";
+      state.allTimeLeaderboard.slice(0, 20).forEach((row, idx) => {
+        const safeName = escapeHtml(row.name);
+        const div = document.createElement("div");
+        div.className = "list-row";
+        div.innerHTML = `<span>#${idx + 1} <b class="clickable-name" data-p="${safeName}">${safeName}</b></span><span>Kills: <b>${Number(row.allTimeKills || 0)}</b> • Points: <b>${Number(row.bestScore || 0)}</b> • Food: <b>${Number(row.allTimeFood || 0)}</b> • Wins: <b>${Number(row.wins || 0)}</b></span>`;
+        div.querySelector("[data-p]").onclick = () => openPlayerProfileModal(row.name, row);
+        box.appendChild(div);
+      });
+    }
+
+    document.getElementById("leaderboardUserSearchBtn").addEventListener("click", () => {
+      const q = (leaderboardUserSearchInput.value || "").trim().toLowerCase();
+      if (!q) return;
+      const m = state.allTimeLeaderboard.find((r) => r.name.toLowerCase().includes(q));
+      searchedUserStatsBox.style.display = "block";
+      searchedUserStatsBox.innerHTML = `<div class="user-search-card"><div>All time Points: <b>${Number(m?.bestScore || 0)}</b></div><div>All time Kills: <b>${Number(m?.allTimeKills || 0)}</b></div><div>All time Wins: <b>${Number(m?.wins || 0)}</b></div><div>All time Food: <b>${Number(m?.allTimeFood || 0)}</b></div></div>`;
+    });
+    document.getElementById("leaderboardUserClearBtn").addEventListener("click", () => {
+      leaderboardUserSearchInput.value = "";
+      searchedUserStatsBox.style.display = "none";
+    });
+
+    function renderServersModal() {
+      serversModalList.innerHTML = state.servers.map((srv) => `
+        <div class="server-card">
+          <div>
+            <div><b>${escapeHtml(srv.id)}</b> • ${escapeHtml(srv.location || srv.region)}</div>
+            <div style="color:#9ec0d6;font-size:11px;">Map: ${escapeHtml(srv.mapName)} • Max Players: ${Number(srv.maxHumans || 50)}</div>
+          </div>
+          <button class="small-btn" data-join-srv="${escapeHtml(srv.id)}">Join</button>
+        </div>`).join("");
+      serversModalList.querySelectorAll("[data-join-srv]").forEach((btn) => {
+        btn.onclick = () => { serversModal.classList.remove("active"); connectToRoom(btn.dataset.joinSrv, {}); };
+      });
+    }
+
+    async function initHubProfile() {
+      const res = await hubPost("/hub/init", {
+        profileId: localStorage.getItem(STORAGE_KEYS.profileId) || "",
+        transferCode: transferCode12,
+        deviceLabel: clientPlatform
+      });
+      if (res.account) {
+        localStorage.setItem(STORAGE_KEYS.profileId, res.account.profileId);
+        document.getElementById("statBest").textContent = res.account.bestScore || 0;
+        document.getElementById("statKills").textContent = res.account.totalKills || 0;
+        document.getElementById("statFood").textContent = res.account.foodCollected || 0;
+        document.getElementById("statWins").textContent = res.account.roundWins || 0;
+      }
+      if (res.region) regionBadge.textContent = `Region: ${res.region}`;
+      if (res.maps) state.maps = res.maps;
+      if (res.servers) { state.servers = res.servers; renderServersModal(); }
+      if (res.mods) { state.mods = { ...state.mods, ...res.mods }; updateNikoyModButtons(); }
+      renderAllTime(res.leaderboard || []);
+    }
+    initHubProfile();
+
+    async function connectToRoom(roomId, roomConfig = {}) {
+      const nickname = (nickInput.value || "").trim() || `Guest-${Math.floor(1000 + Math.random() * 9000)}`;
+      stopServerVc();
+      if (ws) {
+        try { ws.onclose = null; ws.close(); } catch (_) {}
+        ws = null;
+      }
+      renderSnakes.clear();
+      const socketToken = ++activeSocketToken;
+
+      const params = new URLSearchParams({ room: roomId });
+      if (roomConfig.isPrivate) params.set("isPrivate", "1");
+      if (roomConfig.inviteCode) params.set("inviteCode", roomConfig.inviteCode);
+      if (roomConfig.privacyMode) params.set("privacyMode", roomConfig.privacyMode);
+      if (roomConfig.maxPlayers) params.set("maxPlayers", String(roomConfig.maxPlayers));
+      if (typeof roomConfig.botCount === "number") params.set("botCount", String(roomConfig.botCount));
+      if (roomConfig.roundMinutes) params.set("roundMinutes", String(roomConfig.roundMinutes));
+
+      const proto = location.protocol === "https:" ? "wss:" : "ws:";
+      const sock = new WebSocket(`${proto}//${location.host}/ws?${params.toString()}`);
+      ws = sock;
+      const t0 = Date.now();
+
+      sock.onopen = () => {
+        if (socketToken !== activeSocketToken || ws !== sock) return;
+        pingBadge.textContent = `Ping: ${Math.max(5, Date.now() - t0)} ms`;
+        sock.send(JSON.stringify({
+          type: "join_player",
+          nickname,
+          transferCode: transferCode12,
+          profileId: localStorage.getItem(STORAGE_KEYS.profileId) || "",
+          skin: { colors: getSelectedColors(), effect: effectSelect.value || "rainbow" }
+        }));
+      };
+
+      sock.onmessage = (ev) => {
+        if (socketToken !== activeSocketToken || ws !== sock) return;
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch (_) { return; }
+
+        if (msg.type === "player_banned_screen") {
+          showBanScreen(msg.ban);
+        } else if (msg.type === "room_full") {
+          showToast(msg.message || "Room is full");
+          leaveToLobby();
+        } else if (msg.type === "joined_room") {
+          state.inGame = true;
+          state.playerId = msg.playerId;
+          state.roomId = msg.roomId;
+          state.isPrivateRoom = Boolean(msg.isPrivate);
+          state.roomInviteCode = msg.inviteCode || "";
+          state.roomPrivacyMode = msg.privacyMode || "code_friends_party";
+          state.roomHostId = msg.hostId || null;
+          state.roomMaxPlayers = msg.maxPlayers || 50;
+          state.roomBotCount = msg.botCount ?? 10;
+          state.roomRoundMinutes = Math.round((msg.roundDuration || 600) / 60);
+          state.arenaSize = msg.arenaSize || 3200;
+          if (msg.map) state.map = msg.map;
+          if (msg.maps) state.maps = msg.maps;
+          homeScreen.classList.add("hidden");
+          gameHud.classList.add("active");
+          canvas.classList.add("visible");
+          document.getElementById("hudRoomInfo").textContent = `Room: ${msg.roomId} (${msg.location || msg.region || "Canada"})`;
+          refreshPrivateHostUi();
+          renderPartyBox();
+        } else if (msg.type === "game_state") {
+          handleGameState(msg);
+        } else if (msg.type === "chat_message") {
+          const line = document.createElement("div");
+          line.style.marginBottom = "4px";
+          line.innerHTML = `<span style="color:#9ec0d6">[${escapeHtml(msg.time || "")}]</span> <b>${escapeHtml(msg.from)}:</b> ${escapeHtml(msg.text)}`;
+          chatMessages.appendChild(line);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        } else if (msg.type === "player_taunt") {
+          const line = document.createElement("div");
+          line.style.marginBottom = "4px";
+          line.style.color = "#ffe66d";
+          line.innerHTML = `<b>[Taunt] ${escapeHtml(msg.from)}:</b> ${escapeHtml(msg.text)}`;
+          chatMessages.appendChild(line);
+          chatMessages.scrollTop = chatMessages.scrollHeight;
+        } else if (msg.type === "eliminated_by") {
+          if (msg.killedBy) showToast(`Eliminated by ${msg.killedBy}`);
+        } else if (msg.type === "round_started") {
+          votePanel.classList.remove("active");
+          if (msg.map) state.map = msg.map;
+          showToast(`Round started: ${msg.map?.name || "Arena"}`);
+        } else if (msg.type === "vote_confirmed") {
+          showToast("Vote recorded");
+        } else if (msg.type === "private_settings_updated") {
+          state.roomPrivacyMode = msg.privacyMode || state.roomPrivacyMode;
+          state.roomMaxPlayers = msg.maxPlayers ?? state.roomMaxPlayers;
+          state.roomBotCount = msg.botCount ?? state.roomBotCount;
+          state.roomRoundMinutes = msg.roundMinutes ?? state.roomRoundMinutes;
+          state.ghostModeActive = Boolean(msg.ghostMode);
+          refreshPrivateHostUi();
+        } else if (msg.type === "kicked_from_private_room") {
+          showToast(msg.message || "Removed from private server");
+          leaveToLobby();
+        } else if (msg.type === "room_vc_peer_joined") {
+          if (msg.peerId && msg.peerId !== state.playerId) {
+            state.vcCandidates.add(msg.peerId);
+            updateProximityVcPeers();
+          }
+        } else if (msg.type === "room_vc_signal") {
+          handleVcSignal(msg.from, msg.signal);
+        } else if (msg.type === "room_vc_peer_left") {
+          state.vcCandidates.delete(msg.peerId);
+          closeVcPeer(msg.peerId);
+        }
+      };
+
+      sock.onclose = () => {
+        if (socketToken !== activeSocketToken) return;
+        if (state.inGame) leaveToLobby();
+      };
+    }
+
+    function sendWs(obj) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        try { ws.send(JSON.stringify(obj)); } catch (_) {}
+      }
+    }
+
+    document.getElementById("quickPlayBtn").addEventListener("click", () => connectToRoom("ca-east-1", {}));
+    document.getElementById("openServersBtn").addEventListener("click", () => { renderServersModal(); serversModal.classList.add("active"); });
+    document.getElementById("closeServersBtn").addEventListener("click", () => serversModal.classList.remove("active"));
+
+    document.getElementById("joinCodeBtn").addEventListener("click", async () => {
+      const code = (privateCodeInput.value || "").trim();
+      if (!code) return showToast("Enter a server code first");
+      const res = await hubPost("/hub/resolve-code", { code });
+      if (!res.server) return showToast("Server code not found");
+      connectToRoom(res.server.id, { usedInviteCode: true });
+    });
+
+    document.getElementById("createCustomServerBtn").addEventListener("click", async () => {
+      const visibility = document.getElementById("newServerVisibility").value;
+      const countryCode = document.getElementById("newServerCountry").value;
+      const privacyMode = document.getElementById("newServerPrivacyMode").value;
+      const maxPlayers = Math.max(2, Math.min(50, Number(document.getElementById("newServerMaxPlayers").value) || 50));
+      const botCount = Math.max(0, Math.min(10, Number(document.getElementById("newServerBots").value) || 10));
+      const roundMinutes = Math.max(1, Math.min(30, Number(document.getElementById("newServerTimerMins").value) || 10));
+      serversModal.classList.remove("active");
+      const res = await hubPost("/hub/create-server", { visibility, countryCode, privacyMode, maxPlayers, botCount, roundMinutes });
+      if (res.servers) state.servers = res.servers;
+      if (res.server) {
+        showToast(`Created ${res.server.isPrivate ? "Private" : "Public"} Server — Code: ${res.server.inviteCode}`);
+        connectToRoom(res.server.id, {
+          isPrivate: res.server.isPrivate,
+          inviteCode: res.server.inviteCode,
+          privacyMode: res.server.privacyMode,
+          maxPlayers: res.server.maxHumans,
+          botCount: res.server.botCount,
+          roundMinutes: res.server.roundMinutes
+        });
+      }
+    });
+
+    function refreshPrivateHostUi() {
+      const bar = document.getElementById("hudPrivateHostBar");
+      const isHost = Boolean(state.isPrivateRoom && state.roomHostId === state.playerId);
+      if (!isHost) { bar.style.display = "none"; return; }
+      bar.style.display = "block";
+      document.getElementById("hudPrivateCodeText").textContent = `Private Code: ${state.roomInviteCode} (No All-Time Stats)`;
+      const gBtn = document.getElementById("toggleGhostModeBtn");
+      gBtn.textContent = `Ghost Mode: ${state.ghostModeActive ? "ON (Glass)" : "OFF"}`;
+      gBtn.classList.toggle("active", state.ghostModeActive);
+    }
+
+    document.getElementById("toggleGhostModeBtn").addEventListener("click", () => {
+      sendWs({ type: "private_host_update_settings", ghostMode: !state.ghostModeActive });
+    });
+
+    document.getElementById("openPrivateHostControlsBtn").addEventListener("click", () => {
+      document.getElementById("hostModalCodeDisplay").textContent = state.roomInviteCode || "------";
+      document.getElementById("hostPrivacyModeSelect").value = state.roomPrivacyMode || "code_friends_party";
+      document.getElementById("hostMaxPlayersInput").value = String(state.roomMaxPlayers || 50);
+      document.getElementById("hostBotsInput").value = String(state.roomBotCount ?? 10);
+      document.getElementById("hostTimerMinsInput").value = String(state.roomRoundMinutes || 10);
+      const kickList = document.getElementById("hostKickPlayersList");
+      const others = state.snakes.filter((s) => !s.isBot && s.id !== state.playerId);
+      kickList.innerHTML = others.length
+        ? others.map((p) => `<div class="list-row"><b>${escapeHtml(p.name)}</b><button class="small-btn danger" data-kick-id="${escapeHtml(p.id)}">Kick</button></div>`).join("")
+        : '<div style="color:#9ec0d6;font-size:11.5px;">No other players currently in room.</div>';
+      kickList.querySelectorAll("[data-kick-id]").forEach((btn) => {
+        btn.onclick = () => sendWs({ type: "private_host_kick_player", targetId: btn.dataset.kickId });
+      });
+      privateHostModal.classList.add("active");
+    });
+    document.getElementById("closePrivateHostModalBtn").addEventListener("click", () => privateHostModal.classList.remove("active"));
+    document.getElementById("hostModalGhostBtn").addEventListener("click", () => sendWs({ type: "private_host_update_settings", ghostMode: !state.ghostModeActive }));
+    document.getElementById("applyPrivateHostSettingsBtn").addEventListener("click", () => {
+      sendWs({
+        type: "private_host_update_settings",
+        privacyMode: document.getElementById("hostPrivacyModeSelect").value,
+        maxPlayers: Math.max(2, Math.min(50, Number(document.getElementById("hostMaxPlayersInput").value) || 50)),
+        botCount: Math.max(0, Math.min(10, Number(document.getElementById("hostBotsInput").value) ?? 10)),
+        roundMinutes: Math.max(1, Math.min(30, Number(document.getElementById("hostTimerMinsInput").value) || 10))
+      });
+      showToast("Private server settings updated");
+    });
+
+    document.getElementById("tauntBar").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-taunt]");
+      if (btn && state.inGame) sendWs({ type: "send_taunt", tauntText: btn.dataset.taunt });
+    });
+
+    let micMeterRaf = null;
+    let micLevelSmoothed = 0;
+    function updateVcButtonsUi() {
+      const vcBtn = document.getElementById("serverVcToggleBtn");
+      const muteBtn = document.getElementById("serverMuteToggleBtn");
+      vcBtn.textContent = state.vcActive ? "VC: On" : "VC: Off";
+      vcBtn.classList.toggle("active", state.vcActive);
+      muteBtn.textContent = state.vcMuted ? "Muted" : "Unmuted";
+      muteBtn.classList.toggle("danger", state.vcMuted);
+    }
+    function startMicRiserMeter(stream) {
+      stopMicRiserMeter();
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx || !stream) return;
+        const audioCtx = new AudioCtx();
+        const analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        audioCtx.createMediaStreamSource(stream).connect(analyser);
+        state.audioCtx = audioCtx;
+        state.analyser = analyser;
+        const arr = new Uint8Array(analyser.frequencyBinCount);
+        const fillEl = document.getElementById("hudMicRiserFill");
+        const tick = () => {
+          if (!state.vcActive || !state.analyser) return;
+          analyser.getByteFrequencyData(arr);
+          const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+          const pct = state.vcMuted ? 8 : Math.min(100, Math.max(12, Math.round((avg / 135) * 100)));
+          micLevelSmoothed = micLevelSmoothed * 0.65 + pct * 0.35;
+          if (fillEl) fillEl.style.height = `${Math.round(micLevelSmoothed)}%`;
+          micMeterRaf = requestAnimationFrame(tick);
+        };
+        micMeterRaf = requestAnimationFrame(tick);
+      } catch (_) {}
+    }
+    function stopMicRiserMeter() {
+      if (micMeterRaf) cancelAnimationFrame(micMeterRaf);
+      micMeterRaf = null;
+      if (state.audioCtx) { try { state.audioCtx.close(); } catch (_) {} state.audioCtx = null; state.analyser = null; }
+      const fillEl = document.getElementById("hudMicRiserFill");
+      if (fillEl) fillEl.style.height = "12%";
+    }
+
+    function getClosestVcPeerIds() {
+      if (!state.vcActive || !voiceChatEnabled || !state.playerId) return [];
+      const me = state.snakes.find((s) => s.id === state.playerId);
+      if (!me || !me.alive) return [];
+      const myX = Number(me.x ?? me.segments?.[0]?.[0] ?? 1600);
+      const myY = Number(me.y ?? me.segments?.[0]?.[1] ?? 1600);
+      const rSq = VIEWPORT_RADIUS * VIEWPORT_RADIUS;
+
+      return state.snakes
+        .filter((s) => !s.isBot && s.alive && s.id !== state.playerId)
+        .map((s) => {
+          const sx = Number(s.x ?? s.segments?.[0]?.[0] ?? myX);
+          const sy = Number(s.y ?? s.segments?.[0]?.[1] ?? myY);
+          const dx = sx - myX;
+          const dy = sy - myY;
+          return { id: s.id, dSq: dx * dx + dy * dy };
+        })
+        .filter((item) => item.dSq <= rSq)
+        .sort((a, b) => a.dSq - b.dSq)
+        .slice(0, MAX_VC_PEERS)
+        .map((item) => item.id);
+    }
+
+    function closeVcPeer(peerId) {
+      const pc = state.peers.get(peerId);
+      if (pc) {
+        try { pc.onicecandidate = null; pc.ontrack = null; pc.onconnectionstatechange = null; pc.close(); } catch (_) {}
+        state.peers.delete(peerId);
+      }
+      document.getElementById(`room_audio_${peerId}`)?.remove();
+    }
+
+    function updateProximityVcPeers() {
+      if (!state.vcActive || !voiceChatEnabled) return;
+      const allowedIds = new Set(getClosestVcPeerIds());
+
+      for (const existingId of Array.from(state.peers.keys())) {
+        if (!allowedIds.has(existingId)) {
+          closeVcPeer(existingId);
+        }
+      }
+
+      for (const peerId of allowedIds) {
+        if (!state.peers.has(peerId) && state.vcCandidates.has(peerId)) {
+          const shouldInitiate = String(state.playerId) < String(peerId);
+          createServerPeer(peerId, shouldInitiate);
+        }
+      }
+    }
+
+    function clearPeerConnectionsOnly() {
+      for (const peerId of Array.from(state.peers.keys())) {
+        closeVcPeer(peerId);
+      }
+    }
+
+    async function ensureLocalVcStream() {
+      if (state.localStream) return state.localStream;
+      if (!navigator.mediaDevices?.getUserMedia) return null;
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+      stream.getAudioTracks().forEach((t) => { t.enabled = !state.vcMuted; });
+      if (!state.vcActive) {
+        stream.getTracks().forEach((t) => t.stop());
+        return null;
+      }
+      state.localStream = stream;
+      startMicRiserMeter(stream);
+      return stream;
+    }
+
+    async function createServerPeer(peerId, initiator) {
+      if (!voiceChatEnabled || !state.vcActive || state.peers.has(peerId)) return;
+      try {
+        const stream = await ensureLocalVcStream();
+        if (!state.vcActive || state.peers.has(peerId)) return;
+
+        const pc = new RTCPeerConnection(VC_ICE_CONFIG);
+        state.peers.set(peerId, pc);
+
+        stream?.getTracks().forEach((track) => pc.addTrack(track, stream));
+        pc.onicecandidate = (ev) => {
+          if (ev.candidate && state.vcActive) {
+            sendWs({ type: "room_vc_signal", to: peerId, signal: { candidate: ev.candidate } });
+          }
+        };
+        pc.onconnectionstatechange = () => {
+          if (pc.connectionState === "failed" || pc.connectionState === "closed") {
+            closeVcPeer(peerId);
+          }
+        };
+        pc.ontrack = (ev) => {
+          let audio = document.getElementById(`room_audio_${peerId}`);
+          if (!audio) {
+            audio = document.createElement("audio");
+            audio.id = `room_audio_${peerId}`;
+            audio.autoplay = true;
+            document.body.appendChild(audio);
+          }
+          audio.srcObject = ev.streams[0];
+        };
+
+        if (initiator) {
+          const offer = await pc.createOffer();
+          if (!state.vcActive || state.peers.get(peerId) !== pc) return;
+          await pc.setLocalDescription(offer);
+          sendWs({ type: "room_vc_signal", to: peerId, signal: { sdp: pc.localDescription } });
+        }
+      } catch (_) {
+        closeVcPeer(peerId);
+      }
+    }
+
+    async function handleVcSignal(from, signal) {
+      if (!state.vcActive || !voiceChatEnabled || !from || !signal) return;
+      state.vcCandidates.add(from);
+      const allowedIds = new Set(getClosestVcPeerIds());
+      if (allowedIds.size > 0 && !allowedIds.has(from)) return;
+
+      let pc = state.peers.get(from);
+      if (!pc) {
+        await createServerPeer(from, false);
+        pc = state.peers.get(from);
+      }
+      if (!pc || !state.vcActive) return;
+
+      try {
+        if (signal.sdp) {
+          await pc.setRemoteDescription(new RTCSessionDescription(signal.sdp));
+          if (signal.sdp.type === "offer") {
+            const ans = await pc.createAnswer();
+            if (!state.vcActive || state.peers.get(from) !== pc) return;
+            await pc.setLocalDescription(ans);
+            sendWs({ type: "room_vc_signal", to: from, signal: { sdp: pc.localDescription } });
+          }
+        } else if (signal.candidate && pc.remoteDescription) {
+          await pc.addIceCandidate(new RTCIceCandidate(signal.candidate));
+        }
+      } catch (_) {}
+    }
+
+    function stopServerVc() {
+      const wasActive = state.vcActive;
+      state.vcActive = false;
+      state.vcStarting = false;
+      state.vcCandidates.clear();
+      stopMicRiserMeter();
+      clearPeerConnectionsOnly();
+      if (state.localStream) {
+        state.localStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+        state.localStream = null;
+      }
+      if (wasActive) sendWs({ type: "room_vc_leave" });
+      updateVcButtonsUi();
+    }
+
+    document.getElementById("serverVcToggleBtn").addEventListener("click", async () => {
+      if (!voiceChatEnabled) return showToast("Enable Voice Chat in Settings first.");
+      if (state.vcStarting) return;
+      if (state.vcActive) { stopServerVc(); showToast("Server VC turned off"); return; }
+
+      state.vcStarting = true;
+      state.vcActive = true;
+      updateVcButtonsUi();
+      try {
+        await ensureLocalVcStream();
+      } catch (_) {}
+      state.vcStarting = false;
+      if (!state.vcActive) return;
+      sendWs({ type: "room_vc_join" });
+      updateProximityVcPeers();
+      showToast("Proximity VC on (closest 5)");
+    });
+
+    document.getElementById("serverMuteToggleBtn").addEventListener("click", () => {
+      state.vcMuted = !state.vcMuted;
+      state.localStream?.getAudioTracks().forEach((t) => { t.enabled = !state.vcMuted; });
+      updateVcButtonsUi();
+      showToast(state.vcMuted ? "Microphone muted" : "Microphone unmuted");
+    });
+
+    function leaveToLobby({ keepBanScreen = false } = {}) {
+      stopServerVc();
+      state.inGame = false;
+      state.playerId = null;
+      state.roomId = null;
+      state.isPrivateRoom = false;
+      state.roomInviteCode = "";
+      state.roomHostId = null;
+      state.ghostModeActive = false;
+      state.steer = 0;
+      state.boosting = false;
+      state.joySteer = 0;
+      state.snakes = [];
+      state.foods = [];
+      renderSnakes.clear();
+      onlineCountBadge.textContent = "Room Players: --";
+      canvas.classList.remove("visible");
+      respawnBanner.classList.remove("active");
+      chatMessages.innerHTML = "";
+      votePanel.classList.remove("active");
+      gameHud.classList.remove("active");
+      if (!keepBanScreen) homeScreen.classList.remove("hidden");
+      if (ws) {
+        try { ws.onclose = null; ws.close(); } catch (_) {}
+        ws = null;
+      }
+      if (!keepBanScreen) initHubProfile().catch(() => {});
+    }
+    document.getElementById("leaveRoomBtn").addEventListener("click", () => leaveToLobby());
+
+    function renderVotePanel() {
+      if (state.phase !== "VOTING" || !state.maps.length) { votePanel.classList.remove("active"); return; }
+      votePanel.classList.add("active");
+      voteOptions.innerHTML = "";
+      state.maps.forEach((m, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "vote-option";
+        btn.innerHTML = `<span>${escapeHtml(m.name)}</span><span>${Number(state.votes[idx] || 0)}</span>`;
+        btn.onclick = () => sendWs({ type: "cast_vote", mapIndex: idx });
+        voteOptions.appendChild(btn);
+      });
+    }
+
+    function handleGameState(gs) {
+      if (!state.inGame) return;
+      state.arenaSize = gs.arenaSize || 3200;
+      state.barriers = Array.isArray(gs.barriers) ? gs.barriers : [];
+      if (gs.mods) state.mods = { ...state.mods, ...gs.mods };
+      state.phase = gs.phase || "PLAYING";
+      state.timer = gs.timer ?? 0;
+      state.votes = gs.votes || [0, 0, 0, 0, 0];
+      if (gs.map) state.map = gs.map;
+      if (typeof gs.humanCount === "number") {
+        onlineCountBadge.textContent = `Room Players: ${gs.humanCount}/${gs.maxPlayers || 50}`;
+      }
+      document.getElementById("tauntBar").style.display = state.mods.taunts ? "flex" : "none";
+
+      const chosenColors = getSelectedColors();
+      const chosenEffect = effectSelect.value || "rainbow";
+      state.snakes = (gs.snakes || []).map((s) => {
+        if (s.id === state.playerId) {
+          state.ghostModeActive = Boolean(s.ghostMode);
+          return { ...s, skin: { ...s.skin, colors: chosenColors, effect: chosenEffect } };
+        }
+        return s;
+      });
+      refreshPrivateHostUi();
+      state.foods = gs.foods || [];
+      updateProximityVcPeers();
+
+      const seen = new Set();
+      for (const s of state.snakes) {
+        seen.add(s.id);
+        const existing = renderSnakes.get(s.id);
+        if (!existing) {
+          renderSnakes.set(s.id, {
+            ...s,
+            currPts: (s.segments || []).map((p) => [p[0], p[1]]),
+            targetPts: (s.segments || []).map((p) => [p[0], p[1]])
+          });
+        } else {
+          Object.assign(existing, s);
+          existing.targetPts = (s.segments || []).map((p) => [p[0], p[1]]);
+        }
+      }
+      for (const id of renderSnakes.keys()) { if (!seen.has(id)) renderSnakes.delete(id); }
+
+      const mins = String(Math.floor(Math.max(0, state.timer) / 60));
+      const secs = String(Math.max(0, state.timer) % 60).padStart(2, "0");
+      document.getElementById("hudTimer").textContent = state.phase === "VOTING" ? `ROUND FROZEN • VOTE ${mins}:${secs}` : `PLAYING • ${mins}:${secs}`;
+
+      const me = state.snakes.find((s) => s.id === state.playerId);
+      if (me) {
+        const ghostTag = me.ghostMode ? ` | Glass Ghost${me.ghostGraceLeft ? ` (${me.ghostGraceLeft}s grace)` : ""}` : "";
+        document.getElementById("hudPlayerStats").textContent = `Points: ${me.score} | Kills: ${me.kills}${ghostTag} | ${me.alive ? "Alive" : `Respawn ${me.respawnTimer}s`}`;
+        if (!me.alive && state.phase === "PLAYING") {
+          respawnBanner.textContent = `${me.killedBy ? `Killed by ${me.killedBy} • ` : ""}Respawning in ${Math.max(1, me.respawnTimer)}s...`;
+          respawnBanner.classList.add("active");
+        } else {
+          respawnBanner.classList.remove("active");
+        }
+      }
+
+      const sorted = [...state.snakes].sort((a, b) => b.score - a.score);
+      const lbEl = document.getElementById("liveLeaderboard");
+      lbEl.innerHTML = sorted.map((s, i) => `<div class="list-row"><span>#${i + 1} <b class="clickable-name" data-lb="${escapeHtml(s.name)}">${escapeHtml(s.name)}</b></span><b>${Number(s.score)} pts</b></div>`).join("");
+      lbEl.querySelectorAll("[data-lb]").forEach((el) => { el.onclick = () => openPlayerProfileModal(el.dataset.lb); });
+      renderVotePanel();
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+      sendWs({ type: "send_chat", text });
+      chatInput.value = "";
+    });
+
+    const keysDown = new Set();
+    let buttonBoostHeld = false;
+    let padSteer = 0;
+    let padBoost = false;
+    let lastInputSentAt = 0;
+
+    function computeSteerAndBoost() {
+      let steer = 0;
+      if (keysDown.has("ArrowLeft") || keysDown.has("KeyA")) steer -= 1;
+      if (keysDown.has("ArrowRight") || keysDown.has("KeyD")) steer += 1;
+      if (steer === 0 && Math.abs(state.joySteer) > 0.08) steer = state.joySteer;
+      if (steer === 0 && Math.abs(padSteer) > 0.12) steer = padSteer;
+      const boosting = keysDown.has("Space") || keysDown.has("ShiftLeft") || keysDown.has("ShiftRight") || buttonBoostHeld || padBoost;
+      return { steer, boosting };
+    }
+
+    function sendInputIfChanged() {
+      if (!state.inGame) return;
+      const now = performance.now();
+      const { steer, boosting } = computeSteerAndBoost();
+      const steerChanged = Math.abs(steer - state.steer) >= 0.06 || (steer === 0 && state.steer !== 0);
+      const boostChanged = boosting !== state.boosting;
+      if ((steerChanged || boostChanged) && (boostChanged || now - lastInputSentAt >= 80)) {
+        state.steer = steer;
+        state.boosting = boosting;
+        lastInputSentAt = now;
+        sendWs({ type: "player_input", steer: Number(steer.toFixed(2)), boosting });
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      const isText = document.activeElement && ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName);
+      if ((e.code === "Space" || e.code === "ArrowLeft" || e.code === "ArrowRight") && !isText) {
+        e.preventDefault();
+        document.activeElement?.blur?.();
+      }
+      if (isText) return;
+      keysDown.add(e.code);
+      sendInputIfChanged();
+    });
+    window.addEventListener("keyup", (e) => { keysDown.delete(e.code); sendInputIfChanged(); });
+    window.addEventListener("blur", () => {
+      keysDown.clear();
+      buttonBoostHeld = false;
+      padSteer = 0;
+      padBoost = false;
+      boostBtn.classList.remove("active");
+      sendInputIfChanged();
+    });
+
+    const joyBase = document.getElementById("joystickBase");
+    const joyStick = document.getElementById("joystickStick");
+    let joyPointerId = null;
+    function resetJoystick() {
+      joyPointerId = null;
+      state.joySteer = 0;
+      joyStick.style.left = "33px";
+      joyStick.style.top = "33px";
+      sendInputIfChanged();
+    }
+    joyBase.addEventListener("pointerdown", (ev) => { ev.preventDefault(); joyPointerId = ev.pointerId; joyBase.setPointerCapture(ev.pointerId); });
+    joyBase.addEventListener("pointermove", (ev) => {
+      if (ev.pointerId !== joyPointerId) return;
+      const rect = joyBase.getBoundingClientRect();
+      const dx = ev.clientX - (rect.left + rect.width / 2);
+      const dy = ev.clientY - (rect.top + rect.height / 2);
+      const ang = Math.atan2(dy, dx);
+      const dist = Math.min(33, Math.hypot(dx, dy));
+      const sx = Math.cos(ang) * dist;
+      const sy = Math.sin(ang) * dist;
+      joyStick.style.left = `${33 + sx}px`;
+      joyStick.style.top = `${33 + sy}px`;
+      state.joySteer = Math.max(-1, Math.min(1, sx / 33));
+      sendInputIfChanged();
+    });
+    joyBase.addEventListener("pointerup", resetJoystick);
+    joyBase.addEventListener("pointercancel", resetJoystick);
+
+    const boostBtn = document.getElementById("boostBtn");
+    boostBtn.addEventListener("pointerdown", (ev) => { ev.preventDefault(); buttonBoostHeld = true; boostBtn.classList.add("active"); sendInputIfChanged(); });
+    boostBtn.addEventListener("pointerup", (ev) => { ev.preventDefault(); buttonBoostHeld = false; boostBtn.classList.remove("active"); sendInputIfChanged(); });
+    boostBtn.addEventListener("pointercancel", () => { buttonBoostHeld = false; boostBtn.classList.remove("active"); sendInputIfChanged(); });
+
+    setInterval(() => {
+      padSteer = 0;
+      padBoost = false;
+      if (navigator.getGamepads) {
+        for (const gp of navigator.getGamepads()) {
+          if (!gp) continue;
+          document.getElementById("controllerStatusText").textContent = `Connected: ${gp.id || "Gamepad"}`;
+          const ax = gp.axes?.[0] ?? 0;
+          if (Math.abs(ax) > 0.2) padSteer = Math.max(-1, Math.min(1, ax));
+          else if (gp.buttons?.[14]?.pressed && !gp.buttons?.[15]?.pressed) padSteer = -1;
+          else if (gp.buttons?.[15]?.pressed && !gp.buttons?.[14]?.pressed) padSteer = 1;
+          if (gp.buttons?.[0]?.pressed || gp.buttons?.[7]?.pressed) padBoost = true;
+        }
+      }
+      sendInputIfChanged();
+    }, 50);
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function getSegmentColor(snake, segIndex, now) {
+      const effect = snake.skin?.effect || "rainbow";
+      const baseColors = Array.isArray(snake.skin?.colors) && snake.skin.colors.length ? snake.skin.colors : RAINBOW;
+      if (effect === "fire") return FIRE_PALETTE[(segIndex + Math.floor(now / 110)) % FIRE_PALETTE.length];
+      if (effect === "frost") return FROST_PALETTE[(segIndex + Math.floor(now / 150)) % FROST_PALETTE.length];
+      if (effect === "rainbow") return RAINBOW[(segIndex + Math.floor(now / 120)) % RAINBOW.length];
+      return baseColors.length === 1 ? baseColors[0] : baseColors[segIndex % baseColors.length];
+    }
+
+    function draw(now = performance.now()) {
+      updateFpsCounter(now);
+      if (!state.inGame) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        requestAnimationFrame(draw);
+        return;
+      }
+
+      for (const s of renderSnakes.values()) {
+        const len = s.targetPts.length;
+        while (s.currPts.length < len && len > 0) {
+          const last = s.currPts[s.currPts.length - 1] || s.targetPts[0];
+          s.currPts.push([last[0], last[1]]);
+        }
+        while (s.currPts.length > len) s.currPts.pop();
+        for (let i = 0; i < len; i++) {
+          s.currPts[i][0] = lerp(s.currPts[i][0], s.targetPts[i][0], 0.3);
+          s.currPts[i][1] = lerp(s.currPts[i][1], s.targetPts[i][1], 0.3);
+        }
+      }
+
+      const bgGrad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      bgGrad.addColorStop(0, "#041a2f");
+      bgGrad.addColorStop(0.55, "#07444a");
+      bgGrad.addColorStop(1, "#2b471c");
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const me = renderSnakes.get(state.playerId);
+      const focusPt = me?.currPts?.[0] || [state.arenaSize / 2, state.arenaSize / 2];
+      cam.x = lerp(cam.x, focusPt[0], 0.25);
+      cam.y = lerp(cam.y, focusPt[1], 0.25);
+
+      ctx.save();
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.scale(closeFovScale, closeFovScale);
+      ctx.translate(-cam.x, -cam.y);
+
+      ctx.strokeStyle = "rgba(0, 243, 255, 0.14)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= state.arenaSize; x += 80) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.arenaSize); ctx.stroke();
+      }
+      for (let y = 0; y <= state.arenaSize; y += 80) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.arenaSize, y); ctx.stroke();
+      }
+
+      ctx.strokeStyle = "#00ff9d";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(0, 0, state.arenaSize, state.arenaSize);
+
+      if (!state.mods.noBoundary) {
+        ctx.fillStyle = state.map?.barrierColor || "#ff2a75";
+        for (const b of state.barriers) ctx.fillRect(b.x, b.y, b.w, b.h);
+      }
+
+      for (const f of state.foods) {
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r || 5, 0, Math.PI * 2);
+        ctx.fillStyle = f.c || "#ffe66d";
+        ctx.fill();
+      }
+
+      for (const s of renderSnakes.values()) {
+        if (!s.alive || !s.currPts.length || isInvisibleSnake(s)) continue;
+        const head = s.currPts[0];
+
+        if (s.ghostMode) {
+          ctx.save();
+          ctx.globalAlpha = 0.36;
+          for (let i = s.currPts.length - 1; i >= 0; i--) {
+            const [px, py] = s.currPts[i];
+            ctx.beginPath();
+            ctx.arc(px, py, i === 0 ? 9.5 : Math.max(5.5, 8.5 - i * 0.06), 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(180, 245, 255, 0.45)";
+            ctx.fill();
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+          ctx.restore();
+          ctx.fillStyle = "#d8f8ff";
+          ctx.font = "bold 11.5px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`${s.name} [Ghost]`, head[0], head[1] - 16);
+          continue;
+        }
+
+        const effect = s.skin?.effect || "rainbow";
+        for (let i = s.currPts.length - 1; i >= 0; i--) {
+          const [px, py] = s.currPts[i];
+          ctx.beginPath();
+          ctx.arc(px, py, i === 0 ? 9.5 : Math.max(5.5, 8.5 - i * 0.06), 0, Math.PI * 2);
+          ctx.fillStyle = getSegmentColor(s, i, now);
+          ctx.fill();
+          if (effect === "fire" && i % 3 === 0) {
+            ctx.beginPath();
+            ctx.arc(px + Math.sin(now / 70 + i) * 4, py - 11, 2.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#ffbe0b";
+            ctx.fill();
+          }
+        }
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 11.5px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(s.name, head[0], head[1] - 16);
+      }
+
+      ctx.restore();
+      requestAnimationFrame(draw);
+    }
+
+    requestAnimationFrame(draw);
+  </script>
+</body>
 </html>
